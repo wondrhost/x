@@ -1,12 +1,48 @@
+
+"use client";
+
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
-import { ArrowRight, Sparkles } from 'lucide-react';
-import Image from 'next/image';
+import { ArrowRight, Sparkles, Wand2, Clapperboard, Palette } from 'lucide-react';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { motion } from 'framer-motion';
+
+const featureVariants = {
+  hidden: { opacity: 0, y: 50 },
+  visible: (i: number) => ({
+    opacity: 1,
+    y: 0,
+    transition: {
+      delay: i * 0.2,
+      duration: 0.5,
+      ease: "easeOut",
+    },
+  }),
+};
+
+const features = [
+  {
+    icon: Wand2,
+    title: 'Instant Image Generation',
+    description: 'Transform your text prompts into stunning, high-resolution images in seconds. Your imagination is the only limit.',
+  },
+  {
+    icon: Clapperboard,
+    title: 'AI-Powered Video (Soon)',
+    description: 'Bring your stories to life. Generate short video clips from text, with seamless transitions and dynamic scenes on the horizon.',
+  },
+  {
+    icon: Palette,
+    title: 'Multiple Creative Styles',
+    description: 'Choose from a variety of artistic styles like photorealistic, anime, cyberpunk, and more to match your creative vision.',
+  },
+];
+
 
 export default function LandingPage() {
   return (
-    <div className="dark bg-background text-foreground min-h-screen flex flex-col font-body">
-      <header className="p-4 flex items-center justify-between border-b border-border/50">
+    <div className="dark bg-background text-foreground min-h-screen flex flex-col font-body overflow-x-hidden">
+      <header className="p-4 flex items-center justify-between border-b border-border/50 sticky top-0 bg-background/80 backdrop-blur-sm z-50">
         <div className="flex items-center gap-2">
           <Sparkles className="text-primary h-6 w-6" />
           <h1 className="text-2xl font-headline font-bold text-primary">GeminiVision</h1>
@@ -16,38 +52,67 @@ export default function LandingPage() {
         </Button>
       </header>
 
-      <main className="flex-1 flex items-center justify-center">
-        <div className="container mx-auto px-4 py-16 text-center">
-          <div className="max-w-3xl mx-auto">
+      <main className="flex-1">
+        <section className="container mx-auto px-4 py-20 md:py-32 text-center">
+          <motion.div
+            initial={{ opacity: 0, y: -20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.8, ease: "easeOut" }}
+            className="max-w-3xl mx-auto"
+          >
             <h2 className="text-4xl md:text-6xl font-headline font-bold tracking-tight bg-clip-text text-transparent bg-gradient-to-r from-primary via-accent to-primary">
               Unleash Your Creativity with AI
             </h2>
             <p className="mt-6 text-lg md:text-xl text-muted-foreground">
               Generate stunning images and videos from simple text prompts. GeminiVision brings your ideas to life with the power of generative AI. Effortless, fast, and incredibly creative.
             </p>
-            <div className="mt-10">
-              <Button asChild size="lg" className="bg-primary hover:bg-primary/90 text-primary-foreground">
+            <motion.div
+              initial={{ opacity: 0, scale: 0.8 }}
+              animate={{ opacity: 1, scale: 1 }}
+              transition={{ duration: 0.5, delay: 0.5, ease: "easeOut" }}
+              className="mt-10"
+            >
+              <Button asChild size="lg" className="bg-primary hover:bg-primary/90 text-primary-foreground group">
                 <Link href="/generate">
-                  Start Creating Now <ArrowRight className="ml-2 h-5 w-5" />
+                  Start Creating Now <ArrowRight className="ml-2 h-5 w-5 transition-transform group-hover:translate-x-1" />
                 </Link>
               </Button>
+            </motion.div>
+          </motion.div>
+        </section>
+
+        <section id="features" className="py-20 md:py-32 bg-background">
+            <div className="container mx-auto px-4">
+                <h3 className="text-3xl md:text-4xl font-headline font-bold text-center mb-12">Features</h3>
+                <div className="grid md:grid-cols-3 gap-8 max-w-5xl mx-auto">
+                    {features.map((feature, i) => (
+                        <motion.div
+                            key={feature.title}
+                            custom={i}
+                            initial="hidden"
+                            whileInView="visible"
+                            viewport={{ once: true, amount: 0.5 }}
+                            variants={featureVariants}
+                        >
+                            <Card className="bg-card/50 h-full text-center border-border/50 hover:border-primary/50 hover:shadow-primary/20 hover:shadow-lg transition-all duration-300">
+                                <CardHeader>
+                                    <div className="mx-auto bg-primary/20 text-primary p-3 rounded-full w-fit">
+                                        <feature.icon className="h-8 w-8" />
+                                    </div>
+                                    <CardTitle className="font-headline pt-4">{feature.title}</CardTitle>
+                                </CardHeader>
+                                <CardContent>
+                                    <p className="text-muted-foreground">{feature.description}</p>
+                                </CardContent>
+                            </Card>
+                        </motion.div>
+                    ))}
+                </div>
             </div>
-          </div>
-          <div className="mt-16 relative">
-            <div className="absolute inset-0 bg-gradient-to-t from-background via-background/80 to-transparent z-10"></div>
-            <Image 
-              src="https://placehold.co/1200x600.png" 
-              alt="AI generated art collage" 
-              data-ai-hint="futuristic abstract art"
-              width={1200} 
-              height={600} 
-              className="rounded-xl shadow-2xl shadow-primary/20"
-            />
-          </div>
-        </div>
+        </section>
       </main>
 
-       <footer className="text-center p-4 text-sm text-muted-foreground">
+       <footer className="text-center p-6 text-sm text-muted-foreground border-t border-border/50">
         Made by wondrkart (Priyanshu)
       </footer>
     </div>
