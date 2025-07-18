@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { useForm, type SubmitHandler } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { Wand2, Download, Share2, Save } from 'lucide-react';
+import { Wand2, Download, Share2 } from 'lucide-react';
 import Image from 'next/image';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
@@ -40,19 +40,49 @@ export default function ImageGenerator() {
     },
   });
 
+  const saveCreation = (imageDataUri: string, prompt: string) => {
+    if (!imageDataUri || !prompt) return;
+    try {
+        const creations: Creation[] = JSON.parse(localStorage.getItem('geminiVisionCreations') || '[]');
+        const newCreation: Creation = {
+            id: new Date().toISOString(),
+            type: 'image',
+            dataUrl: imageDataUri,
+            prompt: prompt,
+            timestamp: Date.now(),
+        };
+        creations.unshift(newCreation);
+        localStorage.setItem('geminiVisionCreations', JSON.stringify(creations));
+        window.dispatchEvent(new Event('creations-updated'));
+        toast({
+            title: 'Saved!',
+            description: 'Image automatically saved to My Creations.',
+        });
+    } catch (error) {
+        console.error('Failed to save creation:', error);
+        toast({
+            variant: 'destructive',
+            title: 'Error',
+            description: 'Could not save to My Creations.',
+        });
+    }
+  };
+
   const handleGenerate: SubmitHandler<FormData> = async (data) => {
     setIsGenerating(true);
     setGeneratedImage(null);
-    setCurrentPrompt(data.prompt);
+    const promptText = data.prompt;
+    setCurrentPrompt(promptText);
 
     const input: GenerateImageInput = {
-      prompt: `${data.prompt}, style: ${data.style}, resolution: ${data.resolution}`,
+      prompt: `${promptText}, style: ${data.style}, resolution: ${data.resolution}`,
     };
 
     try {
       const result = await generateImage(input);
       if (result.imageDataUri) {
         setGeneratedImage(result.imageDataUri);
+        saveCreation(result.imageDataUri, promptText);
       } else {
         throw new Error('Image generation failed to produce an image.');
       }
@@ -65,34 +95,6 @@ export default function ImageGenerator() {
       });
     } finally {
       setIsGenerating(false);
-    }
-  };
-
-  const handleSave = () => {
-    if (!generatedImage || !currentPrompt) return;
-    try {
-        const creations: Creation[] = JSON.parse(localStorage.getItem('geminiVisionCreations') || '[]');
-        const newCreation: Creation = {
-            id: new Date().toISOString(),
-            type: 'image',
-            dataUrl: generatedImage,
-            prompt: currentPrompt,
-            timestamp: Date.now(),
-        };
-        creations.unshift(newCreation);
-        localStorage.setItem('geminiVisionCreations', JSON.stringify(creations));
-        window.dispatchEvent(new Event('creations-updated'));
-        toast({
-            title: 'Saved!',
-            description: 'Image saved to My Creations.',
-        });
-    } catch (error) {
-        console.error('Failed to save creation:', error);
-        toast({
-            variant: 'destructive',
-            title: 'Error',
-            description: 'Could not save to My Creations.',
-        });
     }
   };
   
@@ -246,10 +248,9 @@ export default function ImageGenerator() {
                 unoptimized
               />
             </CardContent>
-            <CardFooter className="flex justify-between">
+            <CardFooter className="flex justify-center gap-4">
               <Button variant="outline" onClick={handleDownload}><Download className="mr-2" /> Download</Button>
               <Button variant="outline" onClick={handleShare}><Share2 className="mr-2" /> Share</Button>
-              <Button variant="outline" onClick={handleSave}><Save className="mr-2" /> Save</Button>
             </CardFooter>
           </Card>
         </GradientCard>
