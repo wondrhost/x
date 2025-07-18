@@ -23,7 +23,7 @@ export default function Settings() {
 
   const handleClearCreations = () => {
     try {
-      localStorage.removeItem('geminiVisionCreations');
+      localStorage.removeItem('wondrAiCreations');
       window.dispatchEvent(new Event('creations-updated'));
       toast({
         title: 'Success!',

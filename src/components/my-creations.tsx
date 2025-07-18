@@ -27,7 +27,7 @@ export default function MyCreations() {
   useEffect(() => {
     const loadCreations = () => {
         try {
-          const storedCreations: Creation[] = JSON.parse(localStorage.getItem('geminiVisionCreations') || '[]');
+          const storedCreations: Creation[] = JSON.parse(localStorage.getItem('wondrAiCreations') || '[]');
           setCreations(storedCreations);
         } catch (error) {
           console.error('Failed to load creations from local storage:', error);
@@ -51,7 +51,7 @@ export default function MyCreations() {
   const handleDelete = (id: string) => {
     const updatedCreations = creations.filter(c => c.id !== id);
     setCreations(updatedCreations);
-    localStorage.setItem('geminiVisionCreations', JSON.stringify(updatedCreations));
+    localStorage.setItem('wondrAiCreations', JSON.stringify(updatedCreations));
     toast({
       title: 'Deleted',
       description: 'The creation has been removed.',
@@ -62,7 +62,7 @@ export default function MyCreations() {
     const link = document.createElement('a');
     link.href = creation.dataUrl;
     const extension = creation.type === 'image' ? 'png' : 'png'; // Video is png placeholder
-    link.download = `gemini-vision-${creation.type}-${creation.id}.${extension}`;
+    link.download = `wondr-ai-${creation.type}-${creation.id}.${extension}`;
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);

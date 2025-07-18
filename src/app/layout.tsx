@@ -3,7 +3,7 @@ import './globals.css';
 import { Toaster } from "@/components/ui/toaster"
 
 export const metadata: Metadata = {
-  title: 'GeminiVision',
+  title: 'Wondr Ai',
   description: 'AI-powered image and video generation',
 };
 

@@ -45,7 +45,7 @@ export default function LandingPage() {
       <header className="p-4 flex items-center justify-between border-b border-border/50 sticky top-0 bg-background/80 backdrop-blur-sm z-50">
         <div className="flex items-center gap-2">
           <Sparkles className="text-primary h-6 w-6" />
-          <h1 className="text-2xl font-headline font-bold text-primary">GeminiVision</h1>
+          <h1 className="text-2xl font-headline font-bold text-primary">Wondr Ai</h1>
         </div>
         <Button asChild variant="ghost">
           <Link href="/generate">Get Started</Link>
@@ -64,7 +64,7 @@ export default function LandingPage() {
               Unleash Your Creativity with AI
             </h2>
             <p className="mt-6 text-lg md:text-xl text-muted-foreground">
-              Generate stunning images and videos from simple text prompts. GeminiVision brings your ideas to life with the power of generative AI. Effortless, fast, and incredibly creative.
+              Generate stunning images and videos from simple text prompts. Wondr Ai brings your ideas to life with the power of generative AI. Effortless, fast, and incredibly creative.
             </p>
             <motion.div
               initial={{ opacity: 0, scale: 0.8 }}

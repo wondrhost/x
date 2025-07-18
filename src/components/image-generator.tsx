@@ -43,7 +43,7 @@ export default function ImageGenerator() {
   const saveCreation = (imageDataUri: string, prompt: string) => {
     if (!imageDataUri || !prompt) return;
     try {
-        const creations: Creation[] = JSON.parse(localStorage.getItem('geminiVisionCreations') || '[]');
+        const creations: Creation[] = JSON.parse(localStorage.getItem('wondrAiCreations') || '[]');
         const newCreation: Creation = {
             id: new Date().toISOString(),
             type: 'image',
@@ -52,7 +52,7 @@ export default function ImageGenerator() {
             timestamp: Date.now(),
         };
         creations.unshift(newCreation);
-        localStorage.setItem('geminiVisionCreations', JSON.stringify(creations));
+        localStorage.setItem('wondrAiCreations', JSON.stringify(creations));
         window.dispatchEvent(new Event('creations-updated'));
         toast({
             title: 'Saved!',
@@ -102,7 +102,7 @@ export default function ImageGenerator() {
     if (!generatedImage) return;
     const link = document.createElement('a');
     link.href = generatedImage;
-    link.download = `gemini-vision-${Date.now()}.png`;
+    link.download = `wondr-ai-${Date.now()}.png`;
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
@@ -113,12 +113,12 @@ export default function ImageGenerator() {
     try {
       const response = await fetch(generatedImage);
       const blob = await response.blob();
-      const file = new File([blob], `gemini-vision-image.png`, { type: blob.type });
+      const file = new File([blob], `wondr-ai-image.png`, { type: blob.type });
       if (navigator.canShare && navigator.canShare({ files: [file] })) {
         await navigator.share({
           files: [file],
           title: 'AI Generated Image',
-          text: `Image generated with GeminiVision. Prompt: ${currentPrompt}`,
+          text: `Image generated with Wondr Ai. Prompt: ${currentPrompt}`,
         });
       } else {
          toast({

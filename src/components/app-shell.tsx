@@ -39,7 +39,7 @@ export default function AppShell() {
     <div className="bg-background text-foreground min-h-screen font-body">
       <div className="max-w-md mx-auto h-screen flex flex-col bg-background shadow-2xl shadow-primary/20">
         <header className="p-4 flex items-center justify-center border-b border-border">
-          <h1 className="text-2xl font-headline font-bold text-primary">GeminiVision</h1>
+          <h1 className="text-2xl font-headline font-bold text-primary">Wondr Ai</h1>
         </header>
         
         <main className="flex-1 overflow-y-auto p-4 md:p-6 space-y-6">
