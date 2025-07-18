@@ -63,6 +63,7 @@ export default function AppShell() {
               </button>
             ))}
           </nav>
+          <p className="text-center text-xs text-muted-foreground pb-2">Made by wondrkart (Priyanshu)</p>
         </footer>
       </div>
     </div>
