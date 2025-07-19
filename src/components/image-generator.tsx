@@ -120,7 +120,7 @@ export default function ImageGenerator() {
       const result = await generateImage(input);
       if (result.imageDataUri) {
         setGeneratedImage(result.imageDataUri);
-        if (user) {
+        if (user) { // Only save if user is logged in
             await saveCreation(result.imageDataUri, promptText, data.style, data.resolution);
         }
       } else {
@@ -326,5 +326,7 @@ export default function ImageGenerator() {
     </div>
   );
 }
+
+    
 
     

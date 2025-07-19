@@ -1,7 +1,7 @@
 
 import { initializeApp, getApps, getApp, FirebaseApp } from 'firebase/app';
 import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut } from 'firebase/auth';
-import { getFirestore, enableIndexedDbPersistence, collection, addDoc, serverTimestamp, query, where, onSnapshot, doc, deleteDoc, getDocs, writeBatch, orderBy, limit } from 'firebase/firestore';
+import { getFirestore, enableIndexedDbPersistence, collection, addDoc, serverTimestamp, query, where, onSnapshot, doc, deleteDoc, getDocs, writeBatch, orderBy } from 'firebase/firestore';
 import { getStorage, ref, uploadString, getDownloadURL, deleteObject } from "firebase/storage";
 
 const firebaseConfig = {
@@ -68,17 +68,11 @@ const getCreations = (userId, callback) => {
             creations.push({ id: doc.id, ...doc.data() });
         });
         callback(creations);
-    });
-};
-
-const getPublicCreations = (callback) => {
-    const q = query(creationsCollection, orderBy("timestamp", "desc"), limit(20));
-    return onSnapshot(q, (querySnapshot) => {
-        const creations = [];
-        querySnapshot.forEach((doc) => {
-            creations.push({ id: doc.id, ...doc.data() });
-        });
-        callback(creations);
+    }, (error) => {
+        console.error("Error fetching creations:", error);
+        // If we get a permission error, it's best to clear the local state
+        // to avoid showing stale or incorrect data.
+        callback([]);
     });
 };
 
@@ -123,10 +117,11 @@ export {
     signOutUser,
     addCreation,
     getCreations,
-    getPublicCreations,
     deleteCreation,
     deleteAllUserCreations,
     ref,
     uploadString,
     getDownloadURL,
 };
+
+    

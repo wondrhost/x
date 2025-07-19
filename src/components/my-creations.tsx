@@ -5,7 +5,6 @@ import { useEffect, useState } from 'react';
 import Image from 'next/image';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardFooter } from '@/components/ui/card';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Trash2, Download, Image as ImageIcon, Video as VideoIcon, Copy, Check, Eye, LogIn, Sparkles } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import type { Creation } from '@/lib/types';
@@ -23,10 +22,10 @@ import {
 } from "@/components/ui/alert-dialog";
 import { AnimatePresence, motion } from 'framer-motion';
 import { useAuth } from '@/contexts/auth-context';
-import { getCreations, getPublicCreations, deleteCreation } from '@/lib/firebase';
+import { getCreations, deleteCreation } from '@/lib/firebase';
 import { Skeleton } from './ui/skeleton';
 
-const CreationCard = ({ creation, onDelete, isPublic }: { creation: Creation, onDelete: (id: string, storagePath: string) => void, isPublic: boolean }) => {
+const CreationCard = ({ creation, onDelete }: { creation: Creation, onDelete: (id: string, storagePath: string) => void }) => {
     const { toast } = useToast();
     const [isPromptVisible, setIsPromptVisible] = useState(false);
     const [copiedId, setCopiedId] = useState<string | null>(null);
@@ -111,29 +110,26 @@ const CreationCard = ({ creation, onDelete, isPublic }: { creation: Creation, on
                             <Download className="h-4 w-4" />
                             <span className="sr-only">Download</span>
                         </Button>
-                        {!isPublic && (
-                             <AlertDialog>
-                                <AlertDialogTrigger asChild>
-                                    <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive/70 hover:text-destructive hover:bg-destructive/10">
-                                        <Trash2 className="h-4 w-4"/>
-                                        <span className="sr-only">Delete</span>
-                                    </Button>
-                                </AlertDialogTrigger>
-                                <AlertDialogContent>
-                                    <AlertDialogHeader>
-                                    <AlertDialogTitle>Are you sure?</AlertDialogTitle>
-                                    <AlertDialogDescription>
-                                        This action cannot be undone. This will permanently delete this creation from cloud storage.
-                                    </AlertDialogDescription>
-                                    </AlertDialogHeader>
-                                    <AlertDialogFooter>
-                                    <AlertDialogCancel>Cancel</AlertDialogCancel>
-                                    <AlertDialogAction onClick={() => onDelete(creation.id, creation.storagePath)} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">Yes, delete it</AlertDialogAction>
-                                    </AlertDialogFooter>
-                                </AlertDialogContent>
-                            </AlertDialog>
-                        )}
-                       
+                         <AlertDialog>
+                            <AlertDialogTrigger asChild>
+                                <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive/70 hover:text-destructive hover:bg-destructive/10">
+                                    <Trash2 className="h-4 w-4"/>
+                                    <span className="sr-only">Delete</span>
+                                </Button>
+                            </AlertDialogTrigger>
+                            <AlertDialogContent>
+                                <AlertDialogHeader>
+                                <AlertDialogTitle>Are you sure?</AlertDialogTitle>
+                                <AlertDialogDescription>
+                                    This action cannot be undone. This will permanently delete this creation from cloud storage.
+                                </AlertDialogDescription>
+                                </AlertDialogHeader>
+                                <AlertDialogFooter>
+                                <AlertDialogCancel>Cancel</AlertDialogCancel>
+                                <AlertDialogAction onClick={() => onDelete(creation.id, creation.storagePath)} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">Yes, delete it</AlertDialogAction>
+                                </AlertDialogFooter>
+                            </AlertDialogContent>
+                        </AlertDialog>
                     </div>
                 </CardFooter>
             </Card>
@@ -141,7 +137,7 @@ const CreationCard = ({ creation, onDelete, isPublic }: { creation: Creation, on
     );
 };
 
-const CreationsGrid = ({ creations, onDelete, isPublic, isLoading, emptyState }: { creations: Creation[], onDelete: (id: string, storagePath: string) => void, isPublic: boolean, isLoading: boolean, emptyState: React.ReactNode }) => {
+const CreationsGrid = ({ creations, onDelete, isLoading, emptyState }: { creations: Creation[], onDelete: (id: string, storagePath: string) => void, isLoading: boolean, emptyState: React.ReactNode }) => {
     if (isLoading) {
         return <CreationsSkeleton />;
     }
@@ -153,7 +149,7 @@ const CreationsGrid = ({ creations, onDelete, isPublic, isLoading, emptyState }:
     return (
         <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
             {creations.map((creation) => (
-                <CreationCard key={creation.id} creation={creation} onDelete={onDelete} isPublic={isPublic} />
+                <CreationCard key={creation.id} creation={creation} onDelete={onDelete} />
             ))}
         </div>
     );
@@ -184,39 +180,27 @@ const CreationsSkeleton = () => (
 
 export default function MyCreations() {
   const { toast } = useToast();
-  const [privateCreations, setPrivateCreations] = useState<Creation[]>([]);
-  const [publicCreations, setPublicCreations] = useState<Creation[]>([]);
+  const [creations, setCreations] = useState<Creation[]>([]);
   const { user, loading: authLoading } = useAuth();
-  const [loadingPrivate, setLoadingPrivate] = useState(true);
-  const [loadingPublic, setLoadingPublic] = useState(true);
+  const [loadingCreations, setLoadingCreations] = useState(true);
 
   useEffect(() => {
-    setLoadingPrivate(true);
-    let privateUnsubscribe: () => void;
+    setLoadingCreations(true);
+    let unsubscribe: () => void;
     if (user) {
-        privateUnsubscribe = getCreations(user.uid, (fetchedCreations) => {
-            setPrivateCreations(fetchedCreations);
-            setLoadingPrivate(false);
+        unsubscribe = getCreations(user.uid, (fetchedCreations) => {
+            setCreations(fetchedCreations);
+            setLoadingCreations(false);
         });
     } else {
-        setPrivateCreations([]);
-        setLoadingPrivate(false);
+        setCreations([]);
+        setLoadingCreations(false);
     }
 
     return () => {
-        if(privateUnsubscribe) privateUnsubscribe();
+        if(unsubscribe) unsubscribe();
     }
   }, [user]);
-
-  useEffect(() => {
-    setLoadingPublic(true);
-    const publicUnsubscribe = getPublicCreations((fetchedCreations) => {
-        setPublicCreations(fetchedCreations);
-        setLoadingPublic(false);
-    });
-    
-    return () => publicUnsubscribe();
-  }, [])
 
   const handleDelete = async (id: string, storagePath: string) => {
     try {
@@ -235,61 +219,41 @@ export default function MyCreations() {
     }
   };
   
-  const isLoading = authLoading;
+  if (authLoading) {
+    return <CreationsSkeleton />;
+  }
+
+  if (!user) {
+    return (
+      <div className="text-center text-muted-foreground py-10 flex flex-col items-center gap-4">
+          <LogIn className="mx-auto h-12 w-12 text-muted-foreground/50"/>
+          <p className="font-bold text-lg">Login to View Your Creations</p>
+          <p>Your personal creations will be stored safely here.</p>
+          <Button onClick={() => window.location.hash = '#settings'}>Go to Login</Button>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6">
       <h2 className="text-2xl font-headline font-bold text-center">
-        Creations Gallery
+        My Creations
       </h2>
 
-      <Tabs defaultValue="public" className="w-full">
-        <TabsList className="grid w-full grid-cols-2">
-            <TabsTrigger value="public">Public Gallery</TabsTrigger>
-            <TabsTrigger value="private">Private Gallery</TabsTrigger>
-        </TabsList>
-        <TabsContent value="public" className="mt-4">
-             <CreationsGrid 
-                creations={publicCreations}
-                onDelete={handleDelete}
-                isPublic={true}
-                isLoading={loadingPublic}
-                emptyState={(
-                    <div className="text-center text-muted-foreground py-10">
-                        <Sparkles className="mx-auto h-12 w-12 text-muted-foreground/50"/>
-                        <p className="mt-4 font-bold">The Public Gallery is Empty</p>
-                        <p>Creations from the community will appear here once they are made.</p>
-                    </div>
-                )}
-            />
-        </TabsContent>
-        <TabsContent value="private" className="mt-4">
-            {isLoading ? (
-                 <CreationsSkeleton />
-            ) : user ? (
-                <CreationsGrid 
-                    creations={privateCreations}
-                    onDelete={handleDelete}
-                    isPublic={false}
-                    isLoading={loadingPrivate}
-                    emptyState={(
-                        <div className="text-center text-muted-foreground py-10">
-                            <Sparkles className="mx-auto h-12 w-12 text-muted-foreground/50"/>
-                            <p className="mt-4 font-bold">You haven't generated anything yet.</p>
-                            <p>Go to the Image or Video tab to start creating!</p>
-                        </div>
-                    )}
-                />
-            ) : (
-                <div className="text-center text-muted-foreground py-10 flex flex-col items-center gap-4">
-                    <LogIn className="mx-auto h-12 w-12 text-muted-foreground/50"/>
-                    <p className="font-bold text-lg">Login to View Your Private Gallery</p>
-                    <p>Your personal creations will be stored safely here.</p>
-                    <Button onClick={() => window.location.hash = '#settings'}>Go to Login</Button>
-                </div>
-            )}
-        </TabsContent>
-      </Tabs>
+      <CreationsGrid 
+          creations={creations}
+          onDelete={handleDelete}
+          isLoading={loadingCreations}
+          emptyState={(
+              <div className="text-center text-muted-foreground py-10">
+                  <Sparkles className="mx-auto h-12 w-12 text-muted-foreground/50"/>
+                  <p className="mt-4 font-bold">You haven't generated anything yet.</p>
+                  <p>Go to the Image or Video tab to start creating!</p>
+              </div>
+          )}
+      />
     </div>
   );
 }
+
+    
