@@ -51,7 +51,7 @@ export default function AccountPage() {
       if (isSigningIn) {
         await signIn(email, password);
         toast({ title: 'Success', description: 'Signed in successfully.' });
-        router.push('/');
+        router.replace('/#image'); 
       } else {
         await signUp(email, password);
         toast({ title: 'Success', description: 'Account created! Please sign in.' });
@@ -75,15 +75,14 @@ export default function AccountPage() {
     } catch (error: any) {
       toast({ variant: 'destructive', title: 'Error', description: error.message });
     }
-  }
+  };
 
   if (loading) {
-    return <div className="flex justify-center items-center min-h-screen"><Loader2 className="h-8 w-8 animate-spin" /></div>;
+    return <div className="flex justify-center items-center h-full"><Loader2 className="h-8 w-8 animate-spin" /></div>;
   }
 
   return (
-    <div className="bg-background text-foreground min-h-screen font-body p-4 md:p-6 flex items-center justify-center">
-      <div className="w-full max-w-md space-y-8">
+    <div className="space-y-8">
         {user ? (
           <>
             <GradientCard>
@@ -191,6 +190,5 @@ export default function AccountPage() {
           </GradientCard>
         )}
       </div>
-    </div>
   );
 }

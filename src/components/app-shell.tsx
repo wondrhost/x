@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Image, Video, LayoutGrid, User } from 'lucide-react';
 import ImageGenerator from '@/components/image-generator';
 import VideoGenerator from '@/components/video-generator';
@@ -10,6 +10,8 @@ import { cn } from '@/lib/utils';
 import { useAuth } from '@/contexts/auth-context';
 import Link from 'next/link';
 import AccountPage from './account-page';
+import { useSearchParams, useRouter } from 'next/navigation';
+
 
 type Tab = 'image' | 'video' | 'creations' | 'account';
 
@@ -23,6 +25,36 @@ const tabs = [
 export default function AppShell() {
   const [activeTab, setActiveTab] = useState<Tab>('image');
   const { user, userData } = useAuth();
+  const searchParams = useSearchParams();
+  const router = useRouter();
+
+
+  useEffect(() => {
+    // Check for hash on initial load
+    const hash = window.location.hash.substring(1);
+    if (tabs.some(t => t.id === hash)) {
+      setActiveTab(hash as Tab);
+    }
+
+    // Listen for hash changes
+    const handleHashChange = () => {
+      const newHash = window.location.hash.substring(1);
+      if (tabs.some(t => t.id === newHash)) {
+        setActiveTab(newHash as Tab);
+      }
+    };
+
+    window.addEventListener('hashchange', handleHashChange);
+    return () => {
+      window.removeEventListener('hashchange', handleHashChange);
+    };
+  }, []);
+
+  const handleTabClick = (tabId: Tab) => {
+    setActiveTab(tabId);
+    router.replace(`/#${tabId}`, { scroll: false });
+  };
+
 
   const renderContent = () => {
     switch (activeTab) {
@@ -63,7 +95,7 @@ export default function AppShell() {
             {tabs.map((tab) => (
               <button
                 key={tab.id}
-                onClick={() => setActiveTab(tab.id as Tab)}
+                onClick={() => handleTabClick(tab.id as Tab)}
                 className={cn(
                   'flex flex-col items-center justify-center p-2 rounded-lg transition-colors duration-300 w-20',
                   activeTab === tab.id ? 'text-accent' : 'text-muted-foreground hover:text-foreground'

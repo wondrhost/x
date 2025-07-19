@@ -1,10 +1,21 @@
-import AccountPage from '@/components/account-page';
-import { AuthProvider } from '@/contexts/auth-context';
 
-export default function Account() {
+'use client';
+
+import { useEffect } from 'react';
+import { useRouter } from 'next/navigation';
+import { Loader2 } from 'lucide-react';
+
+// This page now redirects to the main app shell, which handles the account tab.
+export default function AccountRedirect() {
+  const router = useRouter();
+
+  useEffect(() => {
+    router.replace('/#account');
+  }, [router]);
+
   return (
-    <AuthProvider>
-      <AccountPage />
-    </AuthProvider>
+    <div className="flex justify-center items-center min-h-screen">
+        <Loader2 className="h-8 w-8 animate-spin" />
+    </div>
   );
 }
