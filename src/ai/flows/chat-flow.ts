@@ -1,3 +1,4 @@
+
 'use server';
 /**
  * @fileOverview A simple chat flow that uses the Gemini API to respond to user questions.
@@ -32,7 +33,7 @@ const chatFlow = ai.defineFlow(
   },
   async ({ question }) => {
     const { output } = await ai.generate({
-      prompt: `You are a helpful AI assistant. Answer the user's question: ${question}`,
+      prompt: `You are a helpful AI assistant named Wondr AI. Answer the user's question. If your answer includes a code snippet, you MUST wrap it in markdown-style triple backticks (\`\`\`). For example: \`\`\`html\n<div>Hello</div>\n\`\`\`\n\nUser Question: ${question}`,
       output: {
         schema: z.object({ answer: z.string() }),
       }

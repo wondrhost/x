@@ -1,20 +1,71 @@
 
 'use client';
 
-import { useState, useRef, useEffect } from 'react';
+import { useState, useRef, useEffect, FC } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { Sparkles, User, Send, Bot } from 'lucide-react';
+import { Sparkles, User, Send, Bot, Copy, Check } from 'lucide-react';
 import { chat, type ChatInput } from '@/ai/flows/chat-flow';
 import { useToast } from '@/hooks/use-toast';
 import { Avatar, AvatarFallback } from './ui/avatar';
 import { Card, CardContent, CardHeader, CardTitle } from './ui/card';
+import { Prism as SyntaxHighlighter } from 'react-syntax-highlighter';
+import { vscDarkPlus } from 'react-syntax-highlighter/dist/esm/styles/prism';
+
 
 interface Message {
   role: 'user' | 'assistant';
   content: string;
 }
+
+const CodeBlock: FC<{ language: string; value: string }> = ({ language, value }) => {
+  const { toast } = useToast();
+  const [hasCopied, setHasCopied] = useState(false);
+
+  const handleCopy = () => {
+    navigator.clipboard.writeText(value).then(() => {
+      setHasCopied(true);
+      toast({ title: "Copied!", description: "Code has been copied to clipboard."});
+      setTimeout(() => setHasCopied(false), 2000);
+    });
+  };
+
+  return (
+    <div className="relative font-sans">
+       <div className="flex items-center justify-between bg-zinc-700 px-4 py-1.5 rounded-t-lg">
+        <span className="text-xs text-zinc-300">{language || 'code'}</span>
+        <Button variant="ghost" size="icon" className="h-6 w-6 text-zinc-300 hover:bg-zinc-600 hover:text-white" onClick={handleCopy}>
+          {hasCopied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
+          <span className="sr-only">Copy code</span>
+        </Button>
+      </div>
+      <SyntaxHighlighter language={language} style={vscDarkPlus} customStyle={{ margin: 0, borderRadius: '0 0 0.5rem 0.5rem', padding: '1rem' }}>
+        {value}
+      </SyntaxHighlighter>
+    </div>
+  );
+};
+
+
+const MessageContent: FC<{ content: string }> = ({ content }) => {
+  const parts = content.split(/(```[\s\S]*?```)/g).filter(Boolean);
+
+  return (
+    <div className="text-sm space-y-4">
+      {parts.map((part, index) => {
+        const match = part.match(/```(\w*)\n([\s\S]*?)```/);
+        if (match) {
+          const language = match[1] || '';
+          const code = match[2] || '';
+          return <CodeBlock key={index} language={language} value={code} />;
+        }
+        // Use whitespace-pre-wrap to preserve newlines and formatting in plain text
+        return <p key={index} className="whitespace-pre-wrap">{part}</p>;
+      })}
+    </div>
+  );
+};
 
 export default function AiChat() {
   const [messages, setMessages] = useState<Message[]>([]);
@@ -107,10 +158,10 @@ export default function AiChat() {
                     <AvatarFallback className="bg-primary text-primary-foreground"><Bot className="h-5 w-5"/></AvatarFallback>
                     </Avatar>
                 )}
-                <div className={`rounded-lg p-3 max-w-[80%] ${
+                <div className={`rounded-lg p-3 max-w-[85%] ${
                     message.role === 'user' ? 'bg-primary text-primary-foreground' : 'bg-muted'
                     }`}>
-                    <p className="text-sm whitespace-pre-wrap">{message.content}</p>
+                     {message.role === 'assistant' ? <MessageContent content={message.content} /> : <p className="text-sm whitespace-pre-wrap">{message.content}</p> }
                 </div>
                 {message.role === 'user' && (
                     <Avatar className="h-8 w-8">
