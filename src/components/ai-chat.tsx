@@ -89,7 +89,7 @@ export default function AiChat() {
   };
 
   return (
-    <Card className="flex flex-col h-full bg-background border-0 shadow-none">
+    <Card className="flex flex-col h-full w-full bg-background border-0 shadow-none">
        <CardHeader className="p-4 border-b">
         <CardTitle className="flex items-center gap-4">
             <Sparkles className="h-6 w-6 text-primary" />
