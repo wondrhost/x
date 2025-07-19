@@ -243,9 +243,9 @@ export default function ImageGenerator() {
                             </SelectTrigger>
                             </FormControl>
                             <SelectContent>
-                                <SelectItem value="1024x1024">1024x1024</SelectItem>
-                                <SelectItem value="1792x1024">1792x1024 (Wide)</SelectItem>
-                                <SelectItem value="1024x1792">1024x1792 (Tall)</SelectItem>
+                                <SelectItem value="1024x1024">1024x1024 (1:1)</SelectItem>
+                                <SelectItem value="1792x1024">1792x1024 (16:9)</SelectItem>
+                                <SelectItem value="1024x1792">1024x1792 (9:16)</SelectItem>
                             </SelectContent>
                         </Select>
                         </FormItem>
