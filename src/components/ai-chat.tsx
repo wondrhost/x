@@ -5,7 +5,7 @@ import { useState, useRef, useEffect, FC } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { Sparkles, User, Send, Bot, Copy, Check, Plus, MessageSquare, Trash2, PanelLeft, ShieldCheck } from 'lucide-react';
+import { Sparkles, User, Send, Bot, Copy, Check, Plus, MessageSquare, Trash2, PanelLeft, ShieldCheck, Paperclip, X } from 'lucide-react';
 import { chat, type ChatInput } from '@/ai/flows/chat-flow';
 import { useToast } from '@/hooks/use-toast';
 import { Avatar, AvatarFallback } from './ui/avatar';
@@ -14,6 +14,7 @@ import { Prism as SyntaxHighlighter } from 'react-syntax-highlighter';
 import { vscDarkPlus } from 'react-syntax-highlighter/dist/esm/styles/prism';
 import { cn } from '@/lib/utils';
 import { Checkbox } from "@/components/ui/checkbox"
+import Image from 'next/image';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -29,6 +30,7 @@ import {
 interface Message {
   role: 'user' | 'assistant';
   content: string;
+  image?: string;
 }
 
 interface Conversation {
@@ -104,11 +106,14 @@ const CodeBlock: FC<{ language: string; value: string }> = ({ language, value })
   );
 };
 
-const MessageContent: FC<{ content: string }> = ({ content }) => {
+const MessageContent: FC<{ content: string; image?: string }> = ({ content, image }) => {
   const parts = content.split(/(```[\s\S]*?```)/g).filter(Boolean);
 
   return (
     <div className="text-sm space-y-4 w-full">
+      {image && (
+         <Image src={image} alt="User upload" width={300} height={300} className="rounded-lg mb-2" />
+      )}
       {parts.map((part, index) => {
         const match = part.match(/```(\w*)\n([\s\S]*?)```/);
         if (match) {
@@ -188,6 +193,8 @@ export default function AiChat() {
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
   const [copiedMessageId, setCopiedMessageId] = useState<string | null>(null);
   const [termsAccepted, setTermsAccepted] = useState(false);
+  const [uploadedImage, setUploadedImage] = useState<string | null>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     try {
@@ -254,7 +261,7 @@ export default function AiChat() {
         scrollToBottom('smooth');
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [messages.length]);
+  }, [messages, activeConversationId]);
   
   const startNewConversation = () => {
     const newId = `convo-${Date.now()}`;
@@ -287,19 +294,30 @@ export default function AiChat() {
     toast({ title: "Chat Deleted", description: "The conversation has been removed." });
   };
 
+  const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (file) {
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        setUploadedImage(reader.result as string);
+      };
+      reader.readAsDataURL(file);
+    }
+  };
+
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!input.trim() || isLoading || !activeConversationId) return;
+    if ((!input.trim() && !uploadedImage) || isLoading || !activeConversationId) return;
 
-    const userMessage: Message = { role: 'user', content: input };
+    const userMessage: Message = { role: 'user', content: input, image: uploadedImage || undefined };
     
     const updatedConversations = conversations.map(convo => {
         if (convo.id === activeConversationId) {
             const isFirstMessage = convo.messages.length === 0;
             return {
                 ...convo,
-                title: isFirstMessage ? input.substring(0, 30) : convo.title,
+                title: isFirstMessage ? (input.substring(0, 30) || "Image chat") : convo.title,
                 messages: [...convo.messages, userMessage]
             };
         }
@@ -308,10 +326,12 @@ export default function AiChat() {
 
     setConversations(updatedConversations);
     setInput('');
+    setUploadedImage(null);
+    if(fileInputRef.current) fileInputRef.current.value = '';
     setIsLoading(true);
 
     try {
-      const chatInput: ChatInput = { question: input };
+      const chatInput: ChatInput = { question: input, photoDataUri: uploadedImage || undefined };
       const result = await chat(chatInput);
       
       const assistantMessage: Message = { role: 'assistant', content: result.answer };
@@ -423,7 +443,7 @@ export default function AiChat() {
                             </Avatar>
                         )}
                         <div className={cn("group rounded-lg p-3 max-w-[85%] relative flex w-full", isAiMessage ? 'bg-muted' : 'bg-primary text-primary-foreground')}>
-                             {isAiMessage ? <MessageContent content={message.content} /> : <p className="text-sm whitespace-pre-wrap">{message.content}</p> }
+                             <MessageContent content={message.content} image={message.image} />
                         </div>
                         {isAiMessage && !hasCode && (
                           <div className="self-center">
@@ -464,7 +484,28 @@ export default function AiChat() {
           </CardContent>
     
           <div className="p-4 border-t">
+            {uploadedImage && (
+              <div className="relative w-24 h-24 mb-2">
+                <Image src={uploadedImage} alt="Preview" layout="fill" objectFit="cover" className="rounded-lg"/>
+                <Button 
+                  size="icon" 
+                  variant="destructive" 
+                  className="absolute -top-2 -right-2 h-6 w-6 rounded-full"
+                  onClick={() => {
+                      setUploadedImage(null);
+                      if(fileInputRef.current) fileInputRef.current.value = '';
+                  }}
+                >
+                  <X className="h-4 w-4" />
+                </Button>
+              </div>
+            )}
             <form onSubmit={handleSubmit} className="flex items-center gap-2 max-w-4xl mx-auto">
+              <input type="file" ref={fileInputRef} onChange={handleFileChange} accept="image/*" className="hidden" />
+              <Button type="button" size="icon" variant="ghost" onClick={() => fileInputRef.current?.click()} disabled={isLoading}>
+                  <Paperclip className="h-4 w-4" />
+                  <span className="sr-only">Attach image</span>
+              </Button>
               <Input
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
@@ -472,7 +513,7 @@ export default function AiChat() {
                 autoComplete="off"
                 disabled={isLoading || !activeConversationId}
               />
-              <Button type="submit" size="icon" disabled={isLoading || !input.trim() || !activeConversationId}>
+              <Button type="submit" size="icon" disabled={isLoading || (!input.trim() && !uploadedImage) || !activeConversationId}>
                 <Send className="h-4 w-4" />
                 <span className="sr-only">Send</span>
               </Button>

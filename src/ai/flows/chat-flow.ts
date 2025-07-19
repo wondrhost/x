@@ -1,7 +1,7 @@
 
 'use server';
 /**
- * @fileOverview A simple chat flow that uses the Gemini API to respond to user questions.
+ * @fileOverview A simple chat flow that uses the Gemini API to respond to user questions, now with image support.
  *
  * - chat - A function that handles the chat interaction.
  * - ChatInput - The input type for the chat function.
@@ -13,6 +13,12 @@ import { z } from 'zod';
 
 const ChatInputSchema = z.object({
   question: z.string().describe('The question asked by the user.'),
+  photoDataUri: z
+    .string()
+    .optional()
+    .describe(
+      "An optional photo to accompany the question, as a data URI that must include a MIME type and use Base64 encoding. Expected format: 'data:<mimetype>;base64,<encoded_data>'."
+    ),
 });
 export type ChatInput = z.infer<typeof ChatInputSchema>;
 
@@ -31,9 +37,16 @@ const chatFlow = ai.defineFlow(
     inputSchema: ChatInputSchema,
     outputSchema: ChatOutputSchema,
   },
-  async ({ question }) => {
+  async ({ question, photoDataUri }) => {
+
+    const promptText = `You are a helpful AI assistant named Wondr AI. Answer the user's question. If your answer includes a code snippet, you MUST wrap it in markdown-style triple backticks (\`\`\`). For example: \`\`\`html\n<div>Hello</div>\n\`\`\`\n\nUser Question: ${question}`;
+
+    const prompt = photoDataUri
+        ? [{ text: promptText }, { media: { url: photoDataUri } }]
+        : promptText;
+
     const { output } = await ai.generate({
-      prompt: `You are a helpful AI assistant named Wondr AI. Answer the user's question. If your answer includes a code snippet, you MUST wrap it in markdown-style triple backticks (\`\`\`). For example: \`\`\`html\n<div>Hello</div>\n\`\`\`\n\nUser Question: ${question}`,
+      prompt: prompt,
       output: {
         schema: z.object({ answer: z.string() }),
       }
