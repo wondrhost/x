@@ -5,7 +5,7 @@ import { useState, useRef } from 'react';
 import { useForm, type SubmitHandler } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { Wand2, Download, Share2, Upload, X } from 'lucide-react';
+import { Wand2, Download, Share2, Upload, X, LogIn } from 'lucide-react';
 import Image from 'next/image';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
@@ -17,8 +17,9 @@ import { useToast } from '@/hooks/use-toast';
 import { generateImage, type GenerateImageInput } from '@/ai/flows/generate-image-from-prompt';
 import type { Creation } from '@/lib/types';
 import { GradientCard } from './gradient-card';
-
-const MAX_CREATIONS_STORED = 20;
+import { useAuth } from '@/contexts/auth-context';
+import { addCreation, storage, ref, uploadString, getDownloadURL } from '@/lib/firebase';
+import { v4 as uuidv4 } from 'uuid';
 
 const formSchema = z.object({
   prompt: z.string().min(10, 'Prompt must be at least 10 characters long.'),
@@ -35,6 +36,7 @@ export default function ImageGenerator() {
   const [currentPrompt, setCurrentPrompt] = useState<string>('');
   const [uploadedImage, setUploadedImage] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const { user } = useAuth();
 
   const form = useForm<FormData>({
     resolver: zodResolver(formSchema),
@@ -45,39 +47,50 @@ export default function ImageGenerator() {
     },
   });
 
-  const saveCreation = (imageDataUri: string, prompt: string) => {
+  const saveCreation = async (imageDataUri: string, prompt: string, style: string, resolution: string) => {
+    if (!user) {
+      toast({
+        variant: 'destructive',
+        title: 'Authentication Error',
+        description: 'You must be logged in to save creations.',
+      });
+      return;
+    }
     if (!imageDataUri || !prompt) return;
+
     try {
-        let creations: Creation[] = JSON.parse(localStorage.getItem('wondrAiCreations') || '[]');
-        const newCreation: Creation = {
-            id: new Date().toISOString(),
-            type: 'image',
-            dataUrl: imageDataUri,
-            prompt: prompt,
-            timestamp: Date.now(),
-        };
-        
-        creations.unshift(newCreation);
+      const creationId = uuidv4();
+      const storagePath = `creations/${user.uid}/${creationId}.png`;
+      const storageRef = ref(storage, storagePath);
 
-        if (creations.length > MAX_CREATIONS_STORED) {
-            creations = creations.slice(0, MAX_CREATIONS_STORED);
-        }
+      // Upload image to Firebase Storage
+      const uploadResult = await uploadString(storageRef, imageDataUri, 'data_url');
+      const downloadURL = await getDownloadURL(uploadResult.ref);
 
-        localStorage.setItem('wondrAiCreations', JSON.stringify(creations));
-        window.dispatchEvent(new Event('creations-updated'));
-        toast({
-            title: 'Saved!',
-            description: 'Image automatically saved to My Creations.',
-        });
+      // Save creation metadata to Firestore
+      const newCreation = {
+        userId: user.uid,
+        type: 'image' as const,
+        imageUrl: downloadURL,
+        storagePath: storagePath,
+        prompt,
+        style,
+        resolution,
+      };
+
+      await addCreation(newCreation);
+      
+      toast({
+        title: 'Saved!',
+        description: 'Image saved to My Creations.',
+      });
     } catch (error) {
-        console.error('Failed to save creation:', error);
-        toast({
-            variant: 'destructive',
-            title: 'Error saving creation',
-            description: error instanceof Error && error.message.includes('quota') 
-              ? 'Storage is full. The oldest creation was not removed.' 
-              : 'Could not save to My Creations.',
-        });
+      console.error('Failed to save creation:', error);
+      toast({
+        variant: 'destructive',
+        title: 'Error saving creation',
+        description: 'Could not save to My Creations. Please try again.',
+      });
     }
   };
 
@@ -93,6 +106,16 @@ export default function ImageGenerator() {
   };
 
   const handleGenerate: SubmitHandler<FormData> = async (data) => {
+    if (!user) {
+       toast({
+        variant: "destructive",
+        title: "Please Log In",
+        description: "You need to be logged in to generate images.",
+        action: <Button onClick={() => window.location.hash = '#settings'}> <LogIn className="mr-2"/> Login</Button>
+      });
+      return;
+    }
+
     setIsGenerating(true);
     setGeneratedImage(null);
     const promptText = data.prompt;
@@ -107,7 +130,7 @@ export default function ImageGenerator() {
       const result = await generateImage(input);
       if (result.imageDataUri) {
         setGeneratedImage(result.imageDataUri);
-        saveCreation(result.imageDataUri, promptText);
+        await saveCreation(result.imageDataUri, promptText, data.style, data.resolution);
       } else {
         throw new Error('Image generation failed to produce an image.');
       }
@@ -261,7 +284,7 @@ export default function ImageGenerator() {
                     )}
                     />
                 </div>
-                <Button type="submit" disabled={isGenerating} className="w-full bg-primary hover:bg-primary/90">
+                <Button type="submit" disabled={isGenerating || !user} className="w-full bg-primary hover:bg-primary/90">
                   <Wand2 className="mr-2 h-4 w-4" />
                   {isGenerating ? 'Generating...' : 'Generate Image'}
                 </Button>

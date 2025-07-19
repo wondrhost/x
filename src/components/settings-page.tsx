@@ -11,6 +11,7 @@ import {
   Save,
   DatabaseZap,
   Trash2,
+  LogIn
 } from 'lucide-react';
 import {
   Accordion,
@@ -35,6 +36,8 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
+import { useAuth } from '@/contexts/auth-context';
+import { deleteAllUserCreations } from '@/lib/firebase';
 
 const InstagramIcon = (props: React.SVGProps<SVGSVGElement>) => (
   <svg
@@ -133,14 +136,22 @@ const LinkRow = ({
 
 export default function SettingsPage() {
   const { toast } = useToast();
+  const { user } = useAuth();
 
-  const handleClearCreations = () => {
+  const handleClearCreations = async () => {
+    if(!user) {
+         toast({
+            variant: 'destructive',
+            title: 'Error',
+            description: 'You must be logged in to clear creations.',
+          });
+          return;
+    }
     try {
-      localStorage.removeItem('wondrAiCreations');
-      window.dispatchEvent(new Event('creations-updated'));
+      await deleteAllUserCreations(user.uid);
       toast({
         title: 'Creations Cleared',
-        description: 'All your saved creations have been deleted.',
+        description: 'All your saved creations have been deleted from the cloud.',
       });
     } catch (error) {
       console.error('Failed to clear creations:', error);
@@ -154,7 +165,7 @@ export default function SettingsPage() {
 
   return (
     <div className="space-y-6">
-      <h2 className="text-2xl font-headline font-bold text-center">Settings</h2>
+       <h2 className="text-2xl font-headline font-bold text-center">Settings</h2>
       <GradientCard>
         <Card className="bg-card/80 backdrop-blur-sm p-0">
           <CardContent className="p-0">
@@ -169,7 +180,7 @@ export default function SettingsPage() {
                 <AccordionContent className="px-0 pb-0">
                   <div className="divide-y divide-border">
                     <SettingRow icon={Save} title="Auto-save Creations">
-                      <Switch defaultChecked />
+                      <Switch defaultChecked disabled={!user}/>
                     </SettingRow>
                   </div>
                 </AccordionContent>
@@ -185,11 +196,11 @@ export default function SettingsPage() {
                   <div className="flex items-center justify-between">
                     <div>
                       <p className="font-medium">Clear All Creations</p>
-                      <p className="text-sm text-muted-foreground">Permanently delete all saved images and videos.</p>
+                      <p className="text-sm text-muted-foreground">Permanently delete all saved images and videos from the cloud.</p>
                     </div>
                     <AlertDialog>
                       <AlertDialogTrigger asChild>
-                        <Button variant="destructive" size="sm">
+                        <Button variant="destructive" size="sm" disabled={!user}>
                           <Trash2 className="mr-2 h-4 w-4" /> Clear
                         </Button>
                       </AlertDialogTrigger>
@@ -197,7 +208,7 @@ export default function SettingsPage() {
                         <AlertDialogHeader>
                           <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
                           <AlertDialogDescription>
-                            This action cannot be undone. This will permanently delete all of your creations from this device.
+                            This action cannot be undone. This will permanently delete all of your creations from cloud storage.
                           </AlertDialogDescription>
                         </AlertDialogHeader>
                         <AlertDialogFooter>
@@ -265,7 +276,7 @@ export default function SettingsPage() {
                             <Info className="h-5 w-5 text-blue-500" />
                             <span className="font-medium">App Version</span>
                           </div>
-                          <span className="text-muted-foreground">1.0.0</span>
+                          <span className="text-muted-foreground">1.1.0</span>
                         </div>
                     </Link>
                   </div>

@@ -5,7 +5,7 @@ import { useEffect, useState } from 'react';
 import Image from 'next/image';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardFooter } from '@/components/ui/card';
-import { Trash2, Download, Image as ImageIcon, Video as VideoIcon, Copy, Check, Eye } from 'lucide-react';
+import { Trash2, Download, Image as ImageIcon, Video as VideoIcon, Copy, Check, Eye, LogIn } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import type { Creation } from '@/lib/types';
 import { GradientCard } from '@/components/gradient-card';
@@ -21,21 +21,36 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { AnimatePresence, motion } from 'framer-motion';
-import { cn } from '@/lib/utils';
+import { useAuth } from '@/contexts/auth-context';
+import { getCreations, deleteCreation } from '@/lib/firebase';
+import { Skeleton } from './ui/skeleton';
 
-const CreationCard = ({ creation, onDelete }: { creation: Creation, onDelete: (id: string) => void }) => {
+const CreationCard = ({ creation, onDelete }: { creation: Creation, onDelete: (id: string, storagePath: string) => void }) => {
     const { toast } = useToast();
     const [isPromptVisible, setIsPromptVisible] = useState(false);
     const [copiedId, setCopiedId] = useState<string | null>(null);
 
-    const handleDownload = () => {
-        const link = document.createElement('a');
-        link.href = creation.dataUrl;
-        const extension = creation.type === 'image' ? 'png' : 'png'; // Video is png placeholder
-        link.download = `wondr-ai-${creation.type}-${creation.id}.${extension}`;
-        document.body.appendChild(link);
-        link.click();
-        document.body.removeChild(link);
+    const handleDownload = async () => {
+        try {
+            const response = await fetch(creation.imageUrl);
+            const blob = await response.blob();
+            const url = window.URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            const extension = creation.type === 'image' ? 'png' : 'png'; // Video is png placeholder
+            link.download = `wondr-ai-${creation.type}-${creation.id}.${extension}`;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            window.URL.revokeObjectURL(url);
+        } catch (error) {
+            console.error("Download failed:", error);
+            toast({
+                variant: "destructive",
+                title: "Download failed",
+                description: "Could not download the image. Please try again."
+            })
+        }
     };
 
     const handleCopyPrompt = () => {
@@ -54,7 +69,7 @@ const CreationCard = ({ creation, onDelete }: { creation: Creation, onDelete: (i
                 <CardContent className="p-0 relative">
                     <div className="aspect-square relative w-full">
                         <Image
-                            src={creation.dataUrl}
+                            src={creation.imageUrl}
                             alt={creation.prompt}
                             layout="fill"
                             objectFit="cover"
@@ -105,12 +120,12 @@ const CreationCard = ({ creation, onDelete }: { creation: Creation, onDelete: (i
                             <AlertDialogHeader>
                               <AlertDialogTitle>Are you sure?</AlertDialogTitle>
                               <AlertDialogDescription>
-                                This action cannot be undone. This will permanently delete this creation.
+                                This action cannot be undone. This will permanently delete this creation from cloud storage.
                               </AlertDialogDescription>
                             </AlertDialogHeader>
                             <AlertDialogFooter>
                               <AlertDialogCancel>Cancel</AlertDialogCancel>
-                              <AlertDialogAction onClick={() => onDelete(creation.id)} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">Yes, delete it</AlertDialogAction>
+                              <AlertDialogAction onClick={() => onDelete(creation.id, creation.storagePath)} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">Yes, delete it</AlertDialogAction>
                             </AlertDialogFooter>
                           </AlertDialogContent>
                         </AlertDialog>
@@ -121,48 +136,84 @@ const CreationCard = ({ creation, onDelete }: { creation: Creation, onDelete: (i
     );
 };
 
+const CreationsSkeleton = () => (
+  <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
+    {Array.from({ length: 5 }).map((_, i) => (
+      <GradientCard key={i}>
+        <Card className="bg-card/80 backdrop-blur-sm h-full flex flex-col group overflow-hidden">
+          <CardContent className="p-0 relative">
+            <Skeleton className="aspect-square w-full" />
+          </CardContent>
+          <CardFooter className="p-2 mt-auto border-t">
+             <div className="flex w-full justify-between items-center">
+                <Skeleton className="h-8 w-8 rounded-md"/>
+                <Skeleton className="h-8 w-8 rounded-md"/>
+                <Skeleton className="h-8 w-8 rounded-md"/>
+            </div>
+          </CardFooter>
+        </Card>
+      </GradientCard>
+    ))}
+  </div>
+);
+
+
 export default function MyCreations() {
   const { toast } = useToast();
   const [creations, setCreations] = useState<Creation[]>([]);
+  const { user, loading: authLoading } = useAuth();
+  const [loadingCreations, setLoadingCreations] = useState(true);
 
   useEffect(() => {
-    const loadCreations = () => {
-        try {
-          const storedCreations: Creation[] = JSON.parse(localStorage.getItem('wondrAiCreations') || '[]');
-          setCreations(storedCreations);
-        } catch (error) {
-          console.error('Failed to load creations from local storage:', error);
-          toast({
-            variant: 'destructive',
-            title: 'Error',
-            description: 'Could not load your creations.',
-          });
-        }
-    };
-    
-    loadCreations();
+    if (authLoading) return;
+    if (!user) {
+        setCreations([]);
+        setLoadingCreations(false);
+        return;
+    }
 
-    window.addEventListener('creations-updated', loadCreations);
-
-    return () => {
-        window.removeEventListener('creations-updated', loadCreations);
-    };
-  }, [toast]);
-
-  const handleDelete = (id: string) => {
-    const updatedCreations = creations.filter(c => c.id !== id);
-    setCreations(updatedCreations);
-    localStorage.setItem('wondrAiCreations', JSON.stringify(updatedCreations));
-    toast({
-      title: 'Deleted',
-      description: 'The creation has been removed.',
+    setLoadingCreations(true);
+    const unsubscribe = getCreations(user.uid, (fetchedCreations) => {
+        const sortedCreations = fetchedCreations.sort((a,b) => b.timestamp?.toMillis() - a.timestamp?.toMillis());
+        setCreations(sortedCreations);
+        setLoadingCreations(false);
     });
+
+    return () => unsubscribe();
+  }, [user, authLoading]);
+
+  const handleDelete = async (id: string, storagePath: string) => {
+    try {
+        await deleteCreation(id, storagePath);
+        toast({
+          title: 'Deleted',
+          description: 'The creation has been removed from the cloud.',
+        });
+    } catch(error) {
+        console.error("Error deleting creation:", error);
+        toast({
+            variant: "destructive",
+            title: "Deletion Failed",
+            description: "Could not delete creation. Please try again."
+        })
+    }
   };
+  
+  const isLoading = authLoading || loadingCreations;
 
   return (
     <div className="space-y-6">
       <h2 className="text-2xl font-headline font-bold text-center">My Creations</h2>
-      {creations.length === 0 ? (
+
+      {isLoading ? (
+        <CreationsSkeleton />
+      ) : !user ? (
+        <div className="text-center text-muted-foreground py-10">
+          <LogIn className="mx-auto h-12 w-12 text-muted-foreground/50"/>
+          <p className="mt-4 font-bold">Please log in to see your creations.</p>
+          <p>Your generated images will be saved here once you're logged in.</p>
+        </div>
+      ) : creations.length === 0 ? (
         <div className="text-center text-muted-foreground py-10">
           <p>You haven't generated anything yet.</p>
           <p>Go to the Image or Video tab to start creating!</p>
