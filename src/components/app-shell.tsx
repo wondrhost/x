@@ -2,38 +2,40 @@
 "use client";
 
 import { useEffect, useState, useCallback } from 'react';
-import { Image, Video, LayoutGrid, User, Settings } from 'lucide-react';
+import { Image, Video, LayoutGrid, User, Settings, Sparkles } from 'lucide-react';
 import ImageGenerator from '@/components/image-generator';
 import VideoGenerator from '@/components/video-generator';
 import MyCreations from '@/components/my-creations';
 import { cn } from '@/lib/utils';
 import { useAuth } from '@/contexts/auth-context';
-import Link from 'next/link';
 import AccountPage from './account-page';
 import SettingsPage from './settings-page';
 import { useRouter } from 'next/navigation';
 import { Skeleton } from './ui/skeleton';
-
+import { Sheet, SheetContent } from '@/components/ui/sheet';
+import AiChat from './ai-chat';
 
 type Tab = 'image' | 'video' | 'creations' | 'settings' | 'account';
 
 const tabs = [
   { id: 'image', label: 'Image', icon: Image },
   { id: 'video', label: 'Video', icon: Video },
+  // Placeholder for the center button
+  { id: 'chat', label: 'Chat', icon: Sparkles, isCentral: true },
   { id: 'creations', label: 'Creations', icon: LayoutGrid },
-  { id: 'settings', label: 'Settings', icon: Settings },
   { id: 'account', label: 'Account', icon: User },
 ];
 
 export default function AppShell() {
   const [activeTab, setActiveTab] = useState<Tab>('image');
-  const { user, loading } = useAuth();
+  const [isChatOpen, setIsChatOpen] = useState(false);
+  const { loading } = useAuth();
   const router = useRouter();
 
   const getTabFromHash = useCallback(() => {
     if (typeof window === 'undefined') return 'image';
     const hash = window.location.hash.substring(1);
-    const isValidTab = tabs.some(t => t.id === hash);
+    const isValidTab = tabs.some(t => t.id === hash && !t.isCentral);
     return isValidTab ? (hash as Tab) : 'image';
   }, []);
 
@@ -42,7 +44,6 @@ export default function AppShell() {
       setActiveTab(getTabFromHash());
     };
     
-    // Set initial tab from hash
     handleHashChange();
 
     window.addEventListener('hashchange', handleHashChange, false);
@@ -51,11 +52,14 @@ export default function AppShell() {
     };
   }, [getTabFromHash]);
 
-  const handleTabClick = (tabId: Tab) => {
+  const handleTabClick = (tabId: Tab | 'chat') => {
+    if (tabId === 'chat') {
+        setIsChatOpen(true);
+        return;
+    }
     setActiveTab(tabId);
     router.replace(`/#${tabId}`, { scroll: false });
   };
-
 
   const renderContent = () => {
     if (loading) {
@@ -107,23 +111,43 @@ export default function AppShell() {
         {renderContent()}
       </main>
 
-      <nav className="border-t">
-        <div className="grid grid-cols-5 gap-2 p-2">
-          {tabs.map((tab) => (
-            <button
-              key={tab.id}
-              onClick={() => handleTabClick(tab.id as Tab)}
-              className={cn(
-                'flex flex-col items-center justify-center p-2 rounded-lg transition-colors',
-                activeTab === tab.id ? 'bg-primary/10 text-primary' : 'hover:bg-muted'
-              )}
-            >
-              <tab.icon className="h-5 w-5" />
-              <span className="text-xs mt-1">{tab.label}</span>
-            </button>
-          ))}
+      <nav className="border-t relative">
+        <div className="flex justify-around items-center p-2">
+          {tabs.map((tab) => {
+             if (tab.isCentral) {
+              return (
+                <button
+                  key={tab.id}
+                  onClick={() => handleTabClick('chat')}
+                  className="bg-primary text-primary-foreground rounded-full w-16 h-16 flex items-center justify-center -translate-y-6 shadow-lg shadow-primary/40 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 focus:ring-offset-background"
+                  aria-label="Open AI Chat"
+                >
+                  <tab.icon className="h-8 w-8" />
+                </button>
+              );
+            }
+            return (
+                <button
+                key={tab.id}
+                onClick={() => handleTabClick(tab.id as Tab)}
+                className={cn(
+                    'flex-1 flex flex-col items-center justify-center p-2 rounded-lg transition-colors',
+                    activeTab === tab.id ? 'text-primary' : 'text-muted-foreground hover:text-foreground'
+                )}
+                >
+                <tab.icon className="h-5 w-5" />
+                <span className="text-xs mt-1">{tab.label}</span>
+                </button>
+            )
+          })}
         </div>
       </nav>
+
+        <Sheet open={isChatOpen} onOpenChange={setIsChatOpen}>
+            <SheetContent side="bottom" className="h-[90vh] flex flex-col p-0">
+                <AiChat />
+            </SheetContent>
+        </Sheet>
     </div>
   );
 }
