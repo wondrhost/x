@@ -2,6 +2,7 @@
 "use client";
 
 import { useEffect, useState, useCallback } from 'react';
+import { motion } from 'framer-motion';
 import { Image, Video, LayoutGrid, Settings, Sparkles } from 'lucide-react';
 import ImageGenerator from '@/components/image-generator';
 import VideoGenerator from '@/components/video-generator';
@@ -18,10 +19,11 @@ type Tab = 'image' | 'video' | 'chat' | 'creations' | 'settings';
 const tabs = [
   { id: 'image', label: 'Image', icon: Image },
   { id: 'video', label: 'Video', icon: Video },
-  { id: 'chat', label: 'Chat', icon: Sparkles },
   { id: 'creations', label: 'Creations', icon: LayoutGrid },
   { id: 'settings', label: 'Settings', icon: Settings },
 ];
+
+const chatTab = { id: 'chat', label: 'Chat', icon: Sparkles };
 
 export default function AppShell() {
   const [activeTab, setActiveTab] = useState<Tab>('image');
@@ -31,7 +33,8 @@ export default function AppShell() {
   const getTabFromHash = useCallback((): Tab => {
     if (typeof window === 'undefined') return 'image';
     const hash = window.location.hash.substring(1);
-    const isValidTab = tabs.some(t => t.id === hash);
+    const allTabs = [...tabs, chatTab];
+    const isValidTab = allTabs.some(t => t.id === hash);
     return isValidTab ? (hash as Tab) : 'image';
   }, []);
 
@@ -78,6 +81,8 @@ export default function AppShell() {
     }
   };
 
+  const navItems = [tabs[0], tabs[1], chatTab, tabs[2], tabs[3]];
+
   return (
     <div className="flex flex-col h-screen bg-background">
       {activeTab !== 'chat' && (
@@ -107,19 +112,46 @@ export default function AppShell() {
 
       <nav className="border-t">
         <div className="flex justify-around items-center p-2">
-          {tabs.map((tab) => (
-            <button
-            key={tab.id}
-            onClick={() => handleTabClick(tab.id as Tab)}
-            className={cn(
-                'flex-1 flex flex-col items-center justify-center p-2 rounded-lg transition-colors gap-1',
-                activeTab === tab.id ? 'text-primary' : 'text-muted-foreground hover:text-foreground'
-            )}
-            >
-            <tab.icon className="h-5 w-5" />
-            <span className="text-xs">{tab.label}</span>
-            </button>
-          ))}
+          {navItems.map((tab) => {
+            const isChat = tab.id === 'chat';
+            if (isChat) {
+              return (
+                <motion.button
+                  key={tab.id}
+                  onClick={() => handleTabClick(tab.id as Tab)}
+                  className={cn(
+                    'relative flex-1 flex flex-col items-center justify-center p-2 rounded-lg transition-colors gap-1',
+                    activeTab === tab.id ? 'text-primary' : 'text-muted-foreground hover:text-foreground'
+                  )}
+                  animate={{ scale: activeTab === tab.id ? 1.1 : 1 }}
+                  whileHover={{ scale: 1.05 }}
+                  whileTap={{ scale: 0.95 }}
+                >
+                  <motion.div
+                     className="w-14 h-14 rounded-full bg-primary flex items-center justify-center -mt-8 shadow-lg shadow-primary/30"
+                     animate={{ scale: activeTab === tab.id ? [1, 1.05, 1] : 1 }}
+                     transition={{ duration: 1.5, repeat: Infinity, ease: "easeInOut" }}
+                  >
+                    <tab.icon className="h-7 w-7 text-primary-foreground" />
+                  </motion.div>
+                  <span className="text-xs mt-1">{tab.label}</span>
+                </motion.button>
+              );
+            }
+            return (
+              <button
+                key={tab.id}
+                onClick={() => handleTabClick(tab.id as Tab)}
+                className={cn(
+                  'flex-1 flex flex-col items-center justify-center p-2 rounded-lg transition-colors gap-1',
+                  activeTab === tab.id ? 'text-primary' : 'text-muted-foreground hover:text-foreground'
+                )}
+              >
+                <tab.icon className="h-5 w-5" />
+                <span className="text-xs">{tab.label}</span>
+              </button>
+            );
+          })}
         </div>
       </nav>
     </div>

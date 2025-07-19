@@ -152,9 +152,18 @@ export default function AiChat() {
   const { toast } = useToast();
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
+  const [copiedMessageId, setCopiedMessageId] = useState<string | null>(null);
 
   const activeConversation = conversations.find(c => c.id === activeConversationId);
   const messages = activeConversation?.messages || [];
+
+  const handleCopyMessage = (content: string, messageId: string) => {
+    navigator.clipboard.writeText(content).then(() => {
+      setCopiedMessageId(messageId);
+      toast({ title: "Copied!", description: "AI response copied to clipboard." });
+      setTimeout(() => setCopiedMessageId(null), 2000);
+    });
+  };
 
   const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -332,25 +341,37 @@ export default function AiChat() {
                       <p>Ask anything, from coding questions to creative ideas.</p>
                     </div>
                   )}
-                  {messages.map((message, index) => (
-                    <div key={index} className={`flex items-start gap-4 ${message.role === 'user' ? 'justify-end' : ''}`}>
-                    {message.role === 'assistant' && (
-                        <Avatar className="h-8 w-8">
-                        <AvatarFallback className="bg-primary text-primary-foreground"><Bot className="h-5 w-5"/></AvatarFallback>
-                        </Avatar>
-                    )}
-                    <div className={`rounded-lg p-3 max-w-[85%] ${
-                        message.role === 'user' ? 'bg-primary text-primary-foreground' : 'bg-muted'
-                        }`}>
-                         {message.role === 'assistant' ? <MessageContent content={message.content} /> : <p className="text-sm whitespace-pre-wrap">{message.content}</p> }
-                    </div>
-                    {message.role === 'user' && (
-                        <Avatar className="h-8 w-8">
-                        <AvatarFallback><User className="h-5 w-5"/></AvatarFallback>
-                        </Avatar>
-                    )}
-                    </div>
-                ))}
+                  {messages.map((message, index) => {
+                    const messageId = `${activeConversationId}-msg-${index}`;
+                    return (
+                        <div key={messageId} className={`flex items-start gap-4 ${message.role === 'user' ? 'justify-end' : ''}`}>
+                        {message.role === 'assistant' && (
+                            <Avatar className="h-8 w-8">
+                            <AvatarFallback className="bg-primary text-primary-foreground"><Bot className="h-5 w-5"/></AvatarFallback>
+                            </Avatar>
+                        )}
+                        <div className={cn("group relative rounded-lg p-3 max-w-[85%]", message.role === 'user' ? 'bg-primary text-primary-foreground' : 'bg-muted')}>
+                             {message.role === 'assistant' ? <MessageContent content={message.content} /> : <p className="text-sm whitespace-pre-wrap">{message.content}</p> }
+                             {message.role === 'assistant' && (
+                                <Button
+                                  variant="ghost"
+                                  size="icon"
+                                  className="absolute top-1 right-1 h-6 w-6 opacity-0 group-hover:opacity-100 transition-opacity"
+                                  onClick={() => handleCopyMessage(message.content, messageId)}
+                                >
+                                  {copiedMessageId === messageId ? <Check className="h-4 w-4 text-green-500" /> : <Copy className="h-4 w-4" />}
+                                  <span className="sr-only">Copy message</span>
+                                </Button>
+                              )}
+                        </div>
+                        {message.role === 'user' && (
+                            <Avatar className="h-8 w-8">
+                            <AvatarFallback><User className="h-5 w-5"/></AvatarFallback>
+                            </Avatar>
+                        )}
+                        </div>
+                    );
+                })}
                 {isLoading && (
                     <div className="flex items-start gap-4">
                     <Avatar className="h-8 w-8">
