@@ -82,7 +82,7 @@ export default function ImageGenerator() {
       
       toast({
         title: 'Saved!',
-        description: 'Image saved to My Creations.',
+        description: 'Image automatically saved to My Creations.',
       });
     } catch (error) {
       console.error('Failed to save creation:', error);
@@ -318,7 +318,7 @@ export default function ImageGenerator() {
             <CardFooter className="flex justify-center gap-4">
               <Button variant="outline" onClick={handleDownload}><Download className="mr-2" /> Download</Button>
               <Button variant="outline" onClick={handleShare}><Share2 className="mr-2" /> Share</Button>
-              {user && <Button variant="outline" onClick={() => saveCreation(generatedImage, form.getValues('prompt'), form.getValues('style'), form.getValues('resolution'))}><Save className="mr-2" /> Save</Button>}
+              {!user && <Button variant="outline" onClick={() => saveCreation(generatedImage, form.getValues('prompt'), form.getValues('style'), form.getValues('resolution'))}><Save className="mr-2" /> Save to Creations</Button>}
             </CardFooter>
           </Card>
         </GradientCard>
