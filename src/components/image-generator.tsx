@@ -18,6 +18,8 @@ import type { Creation } from '@/lib/types';
 import { GradientCard } from './gradient-card';
 import { cn } from '@/lib/utils';
 
+const MAX_CREATIONS_STORED = 20;
+
 const formSchema = z.object({
   prompt: z.string().min(10, 'Prompt must be at least 10 characters long.'),
   style: z.string().default('photorealistic'),
@@ -47,7 +49,7 @@ export default function ImageGenerator() {
   const saveCreation = (imageDataUri: string, prompt: string) => {
     if (!imageDataUri || !prompt) return;
     try {
-        const creations: Creation[] = JSON.parse(localStorage.getItem('wondrAiCreations') || '[]');
+        let creations: Creation[] = JSON.parse(localStorage.getItem('wondrAiCreations') || '[]');
         const newCreation: Creation = {
             id: new Date().toISOString(),
             type: 'image',
@@ -55,7 +57,13 @@ export default function ImageGenerator() {
             prompt: prompt,
             timestamp: Date.now(),
         };
+        
         creations.unshift(newCreation);
+
+        if (creations.length > MAX_CREATIONS_STORED) {
+            creations = creations.slice(0, MAX_CREATIONS_STORED);
+        }
+
         localStorage.setItem('wondrAiCreations', JSON.stringify(creations));
         window.dispatchEvent(new Event('creations-updated'));
         toast({
@@ -66,8 +74,10 @@ export default function ImageGenerator() {
         console.error('Failed to save creation:', error);
         toast({
             variant: 'destructive',
-            title: 'Error',
-            description: 'Could not save to My Creations.',
+            title: 'Error saving creation',
+            description: error instanceof Error && error.message.includes('quota') 
+              ? 'Storage is full. The oldest creation was not removed.' 
+              : 'Could not save to My Creations.',
         });
     }
   };
