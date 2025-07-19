@@ -1,15 +1,13 @@
-
 'use client';
 
 import { createContext, useContext, useEffect, useState, ReactNode } from 'react';
 import { onAuthStateChanged, User, updatePassword as firebaseUpdatePassword, EmailAuthProvider, reauthenticateWithCredential } from 'firebase/auth';
-import { doc, getDoc, setDoc, onSnapshot, DocumentData, Firestore, runTransaction } from 'firebase/firestore';
+import { doc, getDoc, setDoc, onSnapshot } from 'firebase/firestore';
 import { auth, db, signUpWithEmail, signInWithEmail, signOutUser } from '@/lib/firebase';
 import { useRouter } from 'next/navigation';
 
 interface UserData {
   email: string;
-  credits: number;
 }
 
 interface AuthContextType {
@@ -20,12 +18,9 @@ interface AuthContextType {
   signIn: typeof signInWithEmail;
   signOut: () => Promise<void>;
   updatePassword: (currentPassword: string, newPassword: string) => Promise<void>;
-  deductCredits: (amount: number) => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
-
-const INITIAL_CREDITS = 10;
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
@@ -44,7 +39,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           // New user, create their document
           const newUserData: UserData = {
             email: user.email!,
-            credits: INITIAL_CREDITS,
           };
           await setDoc(userRef, newUserData);
           setUserData(newUserData);
@@ -94,28 +88,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }
 
-  const deductCredits = async (amount: number) => {
-    if (!user) throw new Error("User not authenticated");
-    const userRef = doc(db, "users", user.uid);
-    try {
-        await runTransaction(db as Firestore, async (transaction) => {
-            const userDoc = await transaction.get(userRef);
-            if (!userDoc.exists()) {
-                throw "Document does not exist!";
-            }
-            const newCredits = userDoc.data().credits - amount;
-            if (newCredits < 0) {
-                throw "Insufficient credits";
-            }
-            transaction.update(userRef, { credits: newCredits });
-        });
-    } catch (e) {
-        console.error("Transaction failed: ", e);
-        throw e;
-    }
-  };
-
-
   const value = {
     user,
     userData,
@@ -124,7 +96,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     signIn: signInWithEmail,
     signOut: handleSignOut,
     updatePassword,
-    deductCredits,
   };
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
