@@ -1,10 +1,11 @@
+
 "use client";
 
 import { useEffect, useState } from 'react';
 import Image from 'next/image';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardFooter } from '@/components/ui/card';
-import { Trash2, Download, Image as ImageIcon, Video as VideoIcon } from 'lucide-react';
+import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
+import { Trash2, Download, Image as ImageIcon, Video as VideoIcon, Copy, Check } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import type { Creation } from '@/lib/types';
 import { GradientCard } from '@/components/gradient-card';
@@ -23,6 +24,7 @@ import {
 export default function MyCreations() {
   const { toast } = useToast();
   const [creations, setCreations] = useState<Creation[]>([]);
+  const [copiedId, setCopiedId] = useState<string | null>(null);
   
   useEffect(() => {
     const loadCreations = () => {
@@ -68,6 +70,16 @@ export default function MyCreations() {
     document.body.removeChild(link);
   };
 
+  const handleCopyPrompt = (prompt: string, id: string) => {
+    navigator.clipboard.writeText(prompt);
+    setCopiedId(id);
+    toast({
+      title: 'Prompt Copied!',
+      description: 'The prompt has been copied to your clipboard.',
+    });
+    setTimeout(() => setCopiedId(null), 2000);
+  };
+
   return (
     <div className="space-y-6">
       <h2 className="text-2xl font-headline font-bold text-center">My Creations</h2>
@@ -77,12 +89,12 @@ export default function MyCreations() {
           <p>Go to the Image or Video tab to start creating!</p>
         </div>
       ) : (
-        <div className="grid grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
           {creations.map((creation) => (
             <GradientCard key={creation.id}>
-                <Card className="bg-card/80 backdrop-blur-sm h-full flex flex-col">
-                    <CardContent className="p-2 flex-1">
-                      <div className="aspect-square relative w-full">
+                <Card className="bg-card/80 backdrop-blur-sm h-full flex flex-col group">
+                    <CardHeader className="p-3">
+                        <div className="aspect-square relative w-full">
                         <Image
                             src={creation.dataUrl}
                             alt={creation.prompt}
@@ -95,8 +107,23 @@ export default function MyCreations() {
                           {creation.type === 'image' ? <ImageIcon className="h-4 w-4 text-white" /> : <VideoIcon className="h-4 w-4 text-white" />}
                         </div>
                       </div>
+                    </CardHeader>
+                    <CardContent className="p-3 pt-0 flex-1">
+                        <div className="relative">
+                            <p className="text-sm text-muted-foreground truncate group-hover:whitespace-normal group-hover:line-clamp-none" title={creation.prompt}>
+                                {creation.prompt}
+                            </p>
+                            <Button
+                                size="icon"
+                                variant="ghost"
+                                className="absolute -top-1 -right-1 h-7 w-7 opacity-0 group-hover:opacity-100 transition-opacity"
+                                onClick={() => handleCopyPrompt(creation.prompt, creation.id)}
+                            >
+                                {copiedId === creation.id ? <Check className="h-4 w-4 text-green-500" /> : <Copy className="h-4 w-4" />}
+                            </Button>
+                        </div>
                     </CardContent>
-                    <CardFooter className="p-2 flex justify-center gap-1">
+                    <CardFooter className="p-3 pt-0 flex justify-center gap-1">
                       <Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => handleDownload(creation)}><Download className="h-4 w-4" /></Button>
                       <AlertDialog>
                           <AlertDialogTrigger asChild>
