@@ -2,7 +2,7 @@
 "use client";
 
 import { useState } from 'react';
-import { Image, Video, LayoutGrid, User, LogOut } from 'lucide-react';
+import { Image, Video, LayoutGrid, User, Settings } from 'lucide-react';
 import ImageGenerator from '@/components/image-generator';
 import VideoGenerator from '@/components/video-generator';
 import MyCreations from '@/components/my-creations';
@@ -11,13 +11,15 @@ import { useAuth } from '@/contexts/auth-context';
 import { Button } from './ui/button';
 import Link from 'next/link';
 import AccountPage from './account-page';
+import SettingsPage from './settings-page';
 
-type Tab = 'image' | 'video' | 'creations' | 'account';
+type Tab = 'image' | 'video' | 'creations' | 'settings' | 'account';
 
 const tabs = [
   { id: 'image', label: 'Image', icon: Image },
   { id: 'video', label: 'Video', icon: Video },
   { id: 'creations', label: 'Creations', icon: LayoutGrid },
+  { id: 'settings', label: 'Settings', icon: Settings },
   { id: 'account', label: 'Account', icon: User },
 ];
 
@@ -33,6 +35,8 @@ export default function AppShell() {
         return <VideoGenerator />;
       case 'creations':
         return <MyCreations />;
+      case 'settings':
+        return <SettingsPage />;
       case 'account':
         return <AccountPage />;
       default:
