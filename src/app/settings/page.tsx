@@ -1,10 +1,6 @@
-import SettingsPage from '@/components/settings-page';
-import { AuthProvider } from '@/contexts/auth-context';
 
+// This file is no longer needed as its content has been merged into the account page.
+// You can safely delete this file.
 export default function Settings() {
-  return (
-    <AuthProvider>
-      <SettingsPage />
-    </AuthProvider>
-  );
+  return null;
 }
