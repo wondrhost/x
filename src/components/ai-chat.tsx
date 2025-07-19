@@ -9,6 +9,7 @@ import { Sparkles, User, Send, Bot } from 'lucide-react';
 import { chat, type ChatInput } from '@/ai/flows/chat-flow';
 import { useToast } from '@/hooks/use-toast';
 import { Avatar, AvatarFallback, AvatarImage } from './ui/avatar';
+import { SheetHeader, SheetTitle } from './ui/sheet';
 
 interface Message {
   role: 'user' | 'assistant';
@@ -62,10 +63,12 @@ export default function AiChat() {
 
   return (
     <div className="flex flex-col h-full bg-background">
-       <header className="flex items-center gap-4 p-4 border-b">
-        <Sparkles className="h-6 w-6 text-primary" />
-        <h2 className="text-xl font-headline font-bold">AI Assistant</h2>
-      </header>
+      <SheetHeader className="p-4 border-b text-left">
+        <SheetTitle className="flex items-center gap-4">
+            <Sparkles className="h-6 w-6 text-primary" />
+            <span className="text-xl font-headline font-bold">AI Assistant</span>
+        </SheetTitle>
+      </SheetHeader>
 
       <ScrollArea className="flex-1 p-4" ref={scrollAreaRef}>
         <div className="space-y-6">
