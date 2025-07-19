@@ -5,7 +5,7 @@ import { useState, useRef, useEffect, FC } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { Sparkles, User, Send, Bot, Copy, Check, Plus, MessageSquare, Trash2, PanelLeft } from 'lucide-react';
+import { Sparkles, User, Send, Bot, Copy, Check, Plus, MessageSquare, Trash2, PanelLeft, ShieldCheck } from 'lucide-react';
 import { chat, type ChatInput } from '@/ai/flows/chat-flow';
 import { useToast } from '@/hooks/use-toast';
 import { Avatar, AvatarFallback } from './ui/avatar';
@@ -13,6 +13,7 @@ import { Card, CardContent, CardHeader, CardTitle } from './ui/card';
 import { Prism as SyntaxHighlighter } from 'react-syntax-highlighter';
 import { vscDarkPlus } from 'react-syntax-highlighter/dist/esm/styles/prism';
 import { cn } from '@/lib/utils';
+import { Checkbox } from "@/components/ui/checkbox"
 import {
   AlertDialog,
   AlertDialogAction,
@@ -35,6 +36,39 @@ interface Conversation {
   title: string;
   messages: Message[];
 }
+
+const WelcomeGate: FC<{ onAccept: () => void }> = ({ onAccept }) => {
+  const [isChecked, setIsChecked] = useState(false);
+
+  return (
+     <div className="flex flex-col h-full items-center justify-center text-center p-4">
+        <Card className="max-w-md w-full">
+          <CardHeader>
+            <CardTitle className="flex items-center justify-center gap-2 font-headline">
+              <ShieldCheck className="text-primary" />
+              Welcome to Wondr AI
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <p className="font-bold text-lg">Wondr AI Is Free For a Limited Time</p>
+            <div className="flex items-center space-x-2 justify-center">
+              <Checkbox id="terms" checked={isChecked} onCheckedChange={(checked) => setIsChecked(checked as boolean)} />
+              <label
+                htmlFor="terms"
+                className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
+              >
+                I agree to the Terms and Conditions
+              </label>
+            </div>
+             <Button onClick={onAccept} disabled={!isChecked} className="w-full">
+                Continue
+            </Button>
+          </CardContent>
+        </Card>
+      </div>
+  );
+};
+
 
 const CodeBlock: FC<{ language: string; value: string }> = ({ language, value }) => {
   const { toast } = useToast();
@@ -150,10 +184,37 @@ export default function AiChat() {
   const [input, setInput] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const { toast } = useToast();
-  const messagesEndRef = useRef<HTMLDivElement>(null);
   const scrollAreaRef = useRef<HTMLDivElement>(null);
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
   const [copiedMessageId, setCopiedMessageId] = useState<string | null>(null);
+  const [termsAccepted, setTermsAccepted] = useState(false);
+
+  useEffect(() => {
+    try {
+      const accepted = localStorage.getItem('wondrAiChatTermsAccepted') === 'true';
+      setTermsAccepted(accepted);
+
+      if (accepted) {
+        const savedConvos = localStorage.getItem('wondrAiConversations');
+        const convos: Conversation[] = savedConvos ? JSON.parse(savedConvos) : [];
+        setConversations(convos);
+        if (convos.length > 0) {
+          setActiveConversationId(convos[0].id);
+        } else {
+          startNewConversation();
+        }
+      }
+    } catch (error) {
+        console.error("Failed to load conversations or terms:", error);
+        toast({
+            variant: 'destructive',
+            title: 'Error',
+            description: 'Could not load chat history.',
+        });
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [toast, termsAccepted]);
+  
 
   const activeConversation = conversations.find(c => c.id === activeConversationId);
   const messages = activeConversation?.messages || [];
@@ -177,26 +238,6 @@ export default function AiChat() {
     }, 0);
   };
 
-  useEffect(() => {
-    try {
-      const savedConvos = localStorage.getItem('wondrAiConversations');
-      const convos: Conversation[] = savedConvos ? JSON.parse(savedConvos) : [];
-      setConversations(convos);
-      if (convos.length > 0) {
-        setActiveConversationId(convos[0].id);
-      } else {
-        startNewConversation();
-      }
-    } catch (error) {
-        console.error("Failed to load conversations:", error);
-        toast({
-            variant: 'destructive',
-            title: 'Error',
-            description: 'Could not load chat history.',
-        });
-    }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [toast]);
 
   useEffect(() => {
     if(conversations.length > 0) {
@@ -209,10 +250,11 @@ export default function AiChat() {
   }, [conversations]);
 
   useEffect(() => {
-    if(activeConversationId) {
-        scrollToBottom();
+    if(messages.length > 0) {
+        scrollToBottom('smooth');
     }
-  }, [activeConversationId]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [messages.length]);
   
   const startNewConversation = () => {
     const newId = `convo-${Date.now()}`;
@@ -320,6 +362,24 @@ export default function AiChat() {
     }
   };
 
+  const handleAcceptTerms = () => {
+    try {
+      localStorage.setItem('wondrAiChatTermsAccepted', 'true');
+      setTermsAccepted(true);
+    } catch (error) {
+      console.error("Failed to save terms acceptance:", error);
+      toast({
+        variant: 'destructive',
+        title: 'Error',
+        description: 'Could not save your preference. Please try again.',
+      });
+    }
+  };
+
+  if (!termsAccepted) {
+    return <WelcomeGate onAccept={handleAcceptTerms} />;
+  }
+
   return (
     <div className="flex h-full w-full bg-background">
       <ChatSidebar
@@ -398,7 +458,7 @@ export default function AiChat() {
                     </div>
                     </div>
                 )}
-                 <div ref={messagesEndRef} />
+                 
                 </div>
             </ScrollArea>
           </CardContent>
