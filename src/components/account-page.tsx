@@ -51,7 +51,7 @@ export default function AccountPage() {
       if (isSigningIn) {
         await signIn(email, password);
         toast({ title: 'Success', description: 'Signed in successfully.' });
-        router.push('/generate');
+        router.push('/');
       } else {
         await signUp(email, password);
         toast({ title: 'Success', description: 'Account created! Please sign in.' });
