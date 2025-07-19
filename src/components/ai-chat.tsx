@@ -151,6 +151,7 @@ export default function AiChat() {
   const [isLoading, setIsLoading] = useState(false);
   const { toast } = useToast();
   const messagesEndRef = useRef<HTMLDivElement>(null);
+  const scrollAreaRef = useRef<HTMLDivElement>(null);
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
   const [copiedMessageId, setCopiedMessageId] = useState<string | null>(null);
 
@@ -165,8 +166,15 @@ export default function AiChat() {
     });
   };
 
-  const scrollToBottom = () => {
-    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+  const scrollToBottom = (behavior: ScrollBehavior = 'auto') => {
+    setTimeout(() => {
+        if(scrollAreaRef.current) {
+            const viewport = scrollAreaRef.current.querySelector('div[data-radix-scroll-area-viewport]');
+            if(viewport) {
+                viewport.scrollTo({ top: viewport.scrollHeight, behavior });
+            }
+        }
+    }, 0);
   };
 
   useEffect(() => {
@@ -200,10 +208,11 @@ export default function AiChat() {
     }
   }, [conversations]);
 
-
   useEffect(() => {
-    scrollToBottom();
-  }, [messages, isLoading]);
+    if(activeConversationId) {
+        scrollToBottom();
+    }
+  }, [activeConversationId]);
   
   const startNewConversation = () => {
     const newId = `convo-${Date.now()}`;
@@ -334,7 +343,7 @@ export default function AiChat() {
           </CardHeader>
     
           <CardContent className="flex-1 p-0 overflow-y-auto">
-             <ScrollArea className="h-full">
+             <ScrollArea className="h-full" ref={scrollAreaRef}>
                 <div className="space-y-6 max-w-4xl mx-auto p-4">
                   {messages.length === 0 && !isLoading && (
                     <div className="text-center text-muted-foreground py-10">
@@ -353,7 +362,7 @@ export default function AiChat() {
                             <AvatarFallback className="bg-primary text-primary-foreground"><Bot className="h-5 w-5"/></AvatarFallback>
                             </Avatar>
                         )}
-                        <div className={cn("group rounded-lg p-3 max-w-[85%] relative flex", isAiMessage ? 'bg-muted' : 'bg-primary text-primary-foreground')}>
+                        <div className={cn("group rounded-lg p-3 max-w-[85%] relative flex w-full", isAiMessage ? 'bg-muted' : 'bg-primary text-primary-foreground')}>
                              {isAiMessage ? <MessageContent content={message.content} /> : <p className="text-sm whitespace-pre-wrap">{message.content}</p> }
                         </div>
                         {isAiMessage && !hasCode && (
