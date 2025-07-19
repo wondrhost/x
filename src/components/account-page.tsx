@@ -33,9 +33,6 @@ export default function AccountPage() {
           </CardContent>
         </Card>
       </GradientCard>
-
-      <SettingsPage />
-
     </div>
   );
 }

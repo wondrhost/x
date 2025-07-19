@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react';
 import Image from 'next/image';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardFooter } from '@/components/ui/card';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Trash2, Download, Image as ImageIcon, Video as VideoIcon, Copy, Check, Eye, LogIn, Sparkles } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import type { Creation } from '@/lib/types';
@@ -54,6 +55,7 @@ const CreationCard = ({ creation, onDelete, isPublic }: { creation: Creation, on
     };
 
     const handleCopyPrompt = () => {
+        if (!creation.prompt) return;
         navigator.clipboard.writeText(creation.prompt);
         setCopiedId(creation.id);
         toast({
@@ -70,7 +72,7 @@ const CreationCard = ({ creation, onDelete, isPublic }: { creation: Creation, on
                     <div className="aspect-square relative w-full">
                         <Image
                             src={creation.imageUrl}
-                            alt={creation.prompt}
+                            alt={creation.prompt || 'AI generated creation'}
                             layout="fill"
                             objectFit="cover"
                             className="transition-transform duration-300 group-hover:scale-105"
@@ -139,9 +141,28 @@ const CreationCard = ({ creation, onDelete, isPublic }: { creation: Creation, on
     );
 };
 
+const CreationsGrid = ({ creations, onDelete, isPublic, isLoading, emptyState }: { creations: Creation[], onDelete: (id: string, storagePath: string) => void, isPublic: boolean, isLoading: boolean, emptyState: React.ReactNode }) => {
+    if (isLoading) {
+        return <CreationsSkeleton />;
+    }
+
+    if (creations.length === 0) {
+        return <>{emptyState}</>;
+    }
+
+    return (
+        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
+            {creations.map((creation) => (
+                <CreationCard key={creation.id} creation={creation} onDelete={onDelete} isPublic={isPublic} />
+            ))}
+        </div>
+    );
+};
+
+
 const CreationsSkeleton = () => (
   <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
-    {Array.from({ length: 5 }).map((_, i) => (
+    {Array.from({ length: 10 }).map((_, i) => (
       <GradientCard key={i}>
         <Card className="bg-card/80 backdrop-blur-sm h-full flex flex-col group overflow-hidden">
           <CardContent className="p-0 relative">
@@ -163,27 +184,39 @@ const CreationsSkeleton = () => (
 
 export default function MyCreations() {
   const { toast } = useToast();
-  const [creations, setCreations] = useState<Creation[]>([]);
+  const [privateCreations, setPrivateCreations] = useState<Creation[]>([]);
+  const [publicCreations, setPublicCreations] = useState<Creation[]>([]);
   const { user, loading: authLoading } = useAuth();
-  const [loadingCreations, setLoadingCreations] = useState(true);
+  const [loadingPrivate, setLoadingPrivate] = useState(true);
+  const [loadingPublic, setLoadingPublic] = useState(true);
 
   useEffect(() => {
-    setLoadingCreations(true);
-    let unsubscribe: () => void;
+    setLoadingPrivate(true);
+    let privateUnsubscribe: () => void;
     if (user) {
-        unsubscribe = getCreations(user.uid, (fetchedCreations) => {
-            setCreations(fetchedCreations);
-            setLoadingCreations(false);
+        privateUnsubscribe = getCreations(user.uid, (fetchedCreations) => {
+            setPrivateCreations(fetchedCreations);
+            setLoadingPrivate(false);
         });
     } else {
-        unsubscribe = getPublicCreations((fetchedCreations) => {
-            setCreations(fetchedCreations);
-            setLoadingCreations(false);
-        });
+        setPrivateCreations([]);
+        setLoadingPrivate(false);
     }
 
-    return () => unsubscribe();
+    return () => {
+        if(privateUnsubscribe) privateUnsubscribe();
+    }
   }, [user]);
+
+  useEffect(() => {
+    setLoadingPublic(true);
+    const publicUnsubscribe = getPublicCreations((fetchedCreations) => {
+        setPublicCreations(fetchedCreations);
+        setLoadingPublic(false);
+    });
+    
+    return () => publicUnsubscribe();
+  }, [])
 
   const handleDelete = async (id: string, storagePath: string) => {
     try {
@@ -202,45 +235,61 @@ export default function MyCreations() {
     }
   };
   
-  const isLoading = authLoading || loadingCreations;
+  const isLoading = authLoading;
 
   return (
     <div className="space-y-6">
       <h2 className="text-2xl font-headline font-bold text-center">
-        {user ? 'My Creations' : 'Public Gallery'}
+        Creations Gallery
       </h2>
 
-      {isLoading ? (
-        <CreationsSkeleton />
-      ) : creations.length === 0 ? (
-        <div className="text-center text-muted-foreground py-10">
-          <Sparkles className="mx-auto h-12 w-12 text-muted-foreground/50"/>
-           {user ? (
-            <>
-              <p className="mt-4 font-bold">You haven't generated anything yet.</p>
-              <p>Go to the Image or Video tab to start creating!</p>
-            </>
-           ) : (
-             <>
-               <p className="mt-4 font-bold">Nothing here yet.</p>
-               <p>Creations from the community will appear here.</p>
-             </>
-           )}
-        </div>
-      ) : (
-        <>
-        {!user && (
-            <p className="text-center text-muted-foreground -mt-4">
-                This is a gallery of recent public creations. <a href="/#settings" className="text-primary underline">Log in</a> to see your own.
-            </p>
-        )}
-        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
-          {creations.map((creation) => (
-            <CreationCard key={creation.id} creation={creation} onDelete={handleDelete} isPublic={!user}/>
-          ))}
-        </div>
-        </>
-      )}
+      <Tabs defaultValue="public" className="w-full">
+        <TabsList className="grid w-full grid-cols-2">
+            <TabsTrigger value="public">Public Gallery</TabsTrigger>
+            <TabsTrigger value="private">Private Gallery</TabsTrigger>
+        </TabsList>
+        <TabsContent value="public" className="mt-4">
+             <CreationsGrid 
+                creations={publicCreations}
+                onDelete={handleDelete}
+                isPublic={true}
+                isLoading={loadingPublic}
+                emptyState={(
+                    <div className="text-center text-muted-foreground py-10">
+                        <Sparkles className="mx-auto h-12 w-12 text-muted-foreground/50"/>
+                        <p className="mt-4 font-bold">The Public Gallery is Empty</p>
+                        <p>Creations from the community will appear here once they are made.</p>
+                    </div>
+                )}
+            />
+        </TabsContent>
+        <TabsContent value="private" className="mt-4">
+            {isLoading ? (
+                 <CreationsSkeleton />
+            ) : user ? (
+                <CreationsGrid 
+                    creations={privateCreations}
+                    onDelete={handleDelete}
+                    isPublic={false}
+                    isLoading={loadingPrivate}
+                    emptyState={(
+                        <div className="text-center text-muted-foreground py-10">
+                            <Sparkles className="mx-auto h-12 w-12 text-muted-foreground/50"/>
+                            <p className="mt-4 font-bold">You haven't generated anything yet.</p>
+                            <p>Go to the Image or Video tab to start creating!</p>
+                        </div>
+                    )}
+                />
+            ) : (
+                <div className="text-center text-muted-foreground py-10 flex flex-col items-center gap-4">
+                    <LogIn className="mx-auto h-12 w-12 text-muted-foreground/50"/>
+                    <p className="font-bold text-lg">Login to View Your Private Gallery</p>
+                    <p>Your personal creations will be stored safely here.</p>
+                    <Button onClick={() => window.location.hash = '#settings'}>Go to Login</Button>
+                </div>
+            )}
+        </TabsContent>
+      </Tabs>
     </div>
   );
 }

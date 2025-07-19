@@ -3,6 +3,7 @@
 
 import * as React from 'react';
 import {
+  User,
   Palette,
   Info,
   ChevronRight,
@@ -21,7 +22,7 @@ import {
 } from '@/components/ui/accordion';
 import { Button } from './ui/button';
 import Link from 'next/link';
-import { Card, CardContent } from './ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from './ui/card';
 import { GradientCard } from './gradient-card';
 import { Switch } from './ui/switch';
 import { useToast } from '@/hooks/use-toast';
@@ -38,6 +39,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { useAuth } from '@/contexts/auth-context';
 import { deleteAllUserCreations } from '@/lib/firebase';
+import AccountPage from './account-page';
 
 const InstagramIcon = (props: React.SVGProps<SVGSVGElement>) => (
   <svg
@@ -165,7 +167,8 @@ export default function SettingsPage() {
 
   return (
     <div className="space-y-6">
-       <h2 className="text-2xl font-headline font-bold text-center">Settings</h2>
+       <AccountPage />
+
       <GradientCard>
         <Card className="bg-card/80 backdrop-blur-sm p-0">
           <CardContent className="p-0">

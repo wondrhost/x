@@ -72,7 +72,7 @@ const getCreations = (userId, callback) => {
 };
 
 const getPublicCreations = (callback) => {
-    const q = query(creationsCollection, orderBy("timestamp", "desc"), limit(10));
+    const q = query(creationsCollection, orderBy("timestamp", "desc"), limit(20));
     return onSnapshot(q, (querySnapshot) => {
         const creations = [];
         querySnapshot.forEach((doc) => {
