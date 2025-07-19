@@ -343,28 +343,32 @@ export default function AiChat() {
                   )}
                   {messages.map((message, index) => {
                     const messageId = `${activeConversationId}-msg-${index}`;
+                    const isAiMessage = message.role === 'assistant';
+                    const hasCode = message.content.includes('```');
                     return (
-                        <div key={messageId} className={`flex items-start gap-4 ${message.role === 'user' ? 'justify-end' : ''}`}>
-                        {message.role === 'assistant' && (
+                        <div key={messageId} className={`flex items-start gap-4 ${isAiMessage ? 'justify-start' : 'justify-end'}`}>
+                        {isAiMessage && (
                             <Avatar className="h-8 w-8">
                             <AvatarFallback className="bg-primary text-primary-foreground"><Bot className="h-5 w-5"/></AvatarFallback>
                             </Avatar>
                         )}
-                        <div className={cn("group relative rounded-lg p-3 max-w-[85%]", message.role === 'user' ? 'bg-primary text-primary-foreground' : 'bg-muted')}>
-                             {message.role === 'assistant' ? <MessageContent content={message.content} /> : <p className="text-sm whitespace-pre-wrap">{message.content}</p> }
-                             {message.role === 'assistant' && (
-                                <Button
-                                  variant="ghost"
-                                  size="icon"
-                                  className="absolute top-1 right-1 h-6 w-6 opacity-0 group-hover:opacity-100 transition-opacity"
-                                  onClick={() => handleCopyMessage(message.content, messageId)}
-                                >
-                                  {copiedMessageId === messageId ? <Check className="h-4 w-4 text-green-500" /> : <Copy className="h-4 w-4" />}
-                                  <span className="sr-only">Copy message</span>
-                                </Button>
-                              )}
+                        <div className={cn("group rounded-lg p-3 max-w-[85%] relative", isAiMessage ? 'bg-muted' : 'bg-primary text-primary-foreground')}>
+                             {isAiMessage ? <MessageContent content={message.content} /> : <p className="text-sm whitespace-pre-wrap">{message.content}</p> }
                         </div>
-                        {message.role === 'user' && (
+                        {isAiMessage && !hasCode && (
+                          <div className="self-center">
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              className="h-6 w-6"
+                              onClick={() => handleCopyMessage(message.content, messageId)}
+                            >
+                              {copiedMessageId === messageId ? <Check className="h-4 w-4 text-green-500" /> : <Copy className="h-4 w-4 text-muted-foreground" />}
+                              <span className="sr-only">Copy message</span>
+                            </Button>
+                          </div>
+                        )}
+                        {!isAiMessage && (
                             <Avatar className="h-8 w-8">
                             <AvatarFallback><User className="h-5 w-5"/></AvatarFallback>
                             </Avatar>
@@ -409,3 +413,5 @@ export default function AiChat() {
     </div>
   );
 }
+
+    
