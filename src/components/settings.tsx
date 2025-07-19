@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { useToast } from '@/hooks/use-toast';
 import { GradientCard } from '@/components/gradient-card';
+import Link from 'next/link';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -17,6 +18,7 @@ import {
 } from "@/components/ui/alert-dialog"
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
+import { Youtube, Send, Instagram } from 'lucide-react';
 
 export default function Settings() {
   const { toast } = useToast();
@@ -57,6 +59,31 @@ export default function Settings() {
                 <Label htmlFor="cloud-sync-switch">Cloud Sync</Label>
                 <Switch id="cloud-sync-switch" checked disabled />
             </div>
+          </CardContent>
+        </Card>
+      </GradientCard>
+
+      <GradientCard>
+        <Card className="bg-card/80 backdrop-blur-sm">
+          <CardHeader>
+            <CardTitle className="font-headline text-lg">Connect with the Developer</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-2">
+            <Button asChild variant="outline" className="w-full justify-start">
+              <Link href="https://Instagram.com/wondrkart67" target="_blank" rel="noopener noreferrer">
+                <Instagram className="mr-2" /> Instagram
+              </Link>
+            </Button>
+            <Button asChild variant="outline" className="w-full justify-start">
+              <Link href="https://t.me/wondrkart09" target="_blank" rel="noopener noreferrer">
+                <Send className="mr-2" /> Telegram
+              </Link>
+            </Button>
+            <Button asChild variant="outline" className="w-full justify-start">
+              <Link href="https://youtube.com/@wondrkart" target="_blank" rel="noopener noreferrer">
+                <Youtube className="mr-2" /> YouTube
+              </Link>
+            </Button>
           </CardContent>
         </Card>
       </GradientCard>

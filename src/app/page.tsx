@@ -38,6 +38,27 @@ const features = [
   },
 ];
 
+const InstagramIcon = (props: React.SVGProps<SVGSVGElement>) => (
+    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}>
+        <rect width="20" height="20" x="2" y="2" rx="5" ry="5"></rect>
+        <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"></path>
+        <line x1="17.5" x2="17.51" y1="6.5" y2="6.5"></line>
+    </svg>
+);
+
+const TelegramIcon = (props: React.SVGProps<SVGSVGElement>) => (
+    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}>
+        <path d="m22 2-7 20-4-9-9-4Z"></path><path d="M22 2 11 13"></path>
+    </svg>
+);
+
+const YoutubeIcon = (props: React.SVGProps<SVGSVGElement>) => (
+    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}>
+        <path d="M2.5 17a24.12 24.12 0 0 1 0-10C2.5 4.64 4.86 2 8.5 2h7c3.64 0 6 2.64 6 5v10c0 2.36-2.36 5-6 5h-7c-3.64 0-6-2.64-6-5Z"></path>
+        <path d="m10 15 5-3-5-3z"></path>
+    </svg>
+);
+
 
 export default function LandingPage() {
   return (
@@ -112,8 +133,26 @@ export default function LandingPage() {
         </section>
       </main>
 
-       <footer className="text-center p-6 text-sm text-muted-foreground border-t border-border/50">
-        Made by wondrkart (Priyanshu)
+       <footer className="p-6 border-t border-border/50">
+        <div className="container mx-auto flex flex-col md:flex-row justify-between items-center text-center md:text-left">
+            <p className="text-sm text-muted-foreground mb-4 md:mb-0">
+                Made by wondrkart (Priyanshu)
+            </p>
+            <div className="flex items-center space-x-4">
+                <Link href="https://Instagram.com/wondrkart67" target="_blank" rel="noopener noreferrer" className="text-muted-foreground hover:text-primary transition-colors">
+                    <InstagramIcon className="h-5 w-5" />
+                    <span className="sr-only">Instagram</span>
+                </Link>
+                <Link href="https://t.me/wondrkart09" target="_blank" rel="noopener noreferrer" className="text-muted-foreground hover:text-primary transition-colors">
+                    <TelegramIcon className="h-5 w-5" />
+                    <span className="sr-only">Telegram</span>
+                </Link>
+                <Link href="https://youtube.com/@wondrkart" target="_blank" rel="noopener noreferrer" className="text-muted-foreground hover:text-primary transition-colors">
+                    <YoutubeIcon className="h-5 w-5" />
+                    <span className="sr-only">YouTube</span>
+                </Link>
+            </div>
+        </div>
       </footer>
     </div>
   );
