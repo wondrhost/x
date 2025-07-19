@@ -8,6 +8,7 @@ import {
   ChevronRight,
   MessageSquare,
   Link as LinkIcon,
+  Save,
 } from 'lucide-react';
 import {
   Accordion,
@@ -141,7 +142,7 @@ export default function SettingsPage() {
                 </AccordionTrigger>
                 <AccordionContent className="px-0 pb-0">
                   <div className="divide-y divide-border">
-                    <SettingRow title="Theme">
+                    <SettingRow icon={Palette} title="Theme">
                       <Select defaultValue="dark">
                         <SelectTrigger className="w-[180px]">
                           <SelectValue placeholder="Select theme" />
@@ -153,7 +154,7 @@ export default function SettingsPage() {
                         </SelectContent>
                       </Select>
                     </SettingRow>
-                    <SettingRow title="Auto-save Creations">
+                    <SettingRow icon={Save} title="Auto-save Creations">
                       <Switch defaultChecked />
                     </SettingRow>
                   </div>
