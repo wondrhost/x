@@ -43,7 +43,7 @@ const CodeBlock: FC<{ language: string; value: string }> = ({ language, value })
       <SyntaxHighlighter 
         language={language} 
         style={vscDarkPlus} 
-        customStyle={{ margin: 0, borderRadius: '0 0 0.5rem 0.5rem', padding: '1rem' }}
+        customStyle={{ margin: 0, borderRadius: '0 0 0.5rem 0.5rem', padding: '1rem', overflowX: 'auto' }}
         wrapLongLines={true}
         codeTagProps={{ style: { whiteSpace: 'pre-wrap', wordBreak: 'break-all' } }}
       >
@@ -78,6 +78,12 @@ export default function AiChat() {
   const [isLoading, setIsLoading] = useState(false);
   const { toast } = useToast();
   const scrollAreaRef = useRef<HTMLDivElement>(null);
+  const messagesEndRef = useRef<HTMLDivElement>(null);
+
+  const scrollToBottom = () => {
+    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+  };
+
 
   useEffect(() => {
     try {
@@ -107,12 +113,7 @@ export default function AiChat() {
 
 
   useEffect(() => {
-    if (scrollAreaRef.current) {
-        const viewport = scrollAreaRef.current?.querySelector('div[data-radix-scroll-area-viewport]');
-        if(viewport) {
-            viewport.scrollTop = viewport.scrollHeight;
-        }
-    }
+    scrollToBottom();
   }, [messages, isLoading]);
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -184,6 +185,7 @@ export default function AiChat() {
                 </div>
                 </div>
             )}
+             <div ref={messagesEndRef} />
             </div>
         </ScrollArea>
       </CardContent>
