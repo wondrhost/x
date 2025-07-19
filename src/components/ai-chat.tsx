@@ -5,18 +5,35 @@ import { useState, useRef, useEffect, FC } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { Sparkles, User, Send, Bot, Copy, Check } from 'lucide-react';
+import { Sparkles, User, Send, Bot, Copy, Check, Plus, MessageSquare, Trash2, PanelLeft } from 'lucide-react';
 import { chat, type ChatInput } from '@/ai/flows/chat-flow';
 import { useToast } from '@/hooks/use-toast';
 import { Avatar, AvatarFallback } from './ui/avatar';
 import { Card, CardContent, CardHeader, CardTitle } from './ui/card';
 import { Prism as SyntaxHighlighter } from 'react-syntax-highlighter';
 import { vscDarkPlus } from 'react-syntax-highlighter/dist/esm/styles/prism';
-
+import { cn } from '@/lib/utils';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog"
 
 interface Message {
   role: 'user' | 'assistant';
   content: string;
+}
+
+interface Conversation {
+  id: string;
+  title: string;
+  messages: Message[];
 }
 
 const CodeBlock: FC<{ language: string; value: string }> = ({ language, value }) => {
@@ -53,7 +70,6 @@ const CodeBlock: FC<{ language: string; value: string }> = ({ language, value })
   );
 };
 
-
 const MessageContent: FC<{ content: string }> = ({ content }) => {
   const parts = content.split(/(```[\s\S]*?```)/g).filter(Boolean);
 
@@ -72,26 +88,90 @@ const MessageContent: FC<{ content: string }> = ({ content }) => {
   );
 };
 
+const ChatSidebar: FC<{
+  conversations: Conversation[];
+  activeConversationId: string | null;
+  onSelectConversation: (id: string) => void;
+  onNewConversation: () => void;
+  onDeleteConversation: (id: string) => void;
+  isOpen: boolean;
+}> = ({ conversations, activeConversationId, onSelectConversation, onNewConversation, onDeleteConversation, isOpen }) => (
+    <div className={cn(
+      "h-full flex-col bg-muted/50 p-2 border-r transition-all duration-300 ease-in-out",
+      isOpen ? 'flex w-full md:w-64' : 'hidden'
+    )}>
+      <Button onClick={onNewConversation} className="w-full mb-2">
+        <Plus className="mr-2 h-4 w-4" /> New Chat
+      </Button>
+      <ScrollArea className="flex-1">
+        <div className="space-y-1">
+          {conversations.map(convo => (
+            <div key={convo.id} className="group relative">
+               <Button
+                variant={activeConversationId === convo.id ? 'secondary' : 'ghost'}
+                className="w-full justify-start pr-8"
+                onClick={() => onSelectConversation(convo.id)}
+              >
+                <MessageSquare className="mr-2 h-4 w-4" />
+                <span className="truncate">{convo.title}</span>
+              </Button>
+              <AlertDialog>
+                <AlertDialogTrigger asChild>
+                   <Button variant="ghost" size="icon" className="absolute right-1 top-1/2 -translate-y-1/2 h-7 w-7 opacity-0 group-hover:opacity-100">
+                      <Trash2 className="h-4 w-4 text-destructive/70" />
+                    </Button>
+                </AlertDialogTrigger>
+                <AlertDialogContent>
+                    <AlertDialogHeader>
+                      <AlertDialogTitle>Delete Chat?</AlertDialogTitle>
+                      <AlertDialogDescription>
+                        Are you sure you want to delete this conversation? This action cannot be undone.
+                      </AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter>
+                      <AlertDialogCancel>Cancel</AlertDialogCancel>
+                      <AlertDialogAction onClick={() => onDeleteConversation(convo.id)} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
+                        Delete
+                      </AlertDialogAction>
+                    </AlertDialogFooter>
+                  </AlertDialogContent>
+              </AlertDialog>
+            </div>
+          ))}
+        </div>
+      </ScrollArea>
+    </div>
+);
+
+
 export default function AiChat() {
-  const [messages, setMessages] = useState<Message[]>([]);
+  const [conversations, setConversations] = useState<Conversation[]>([]);
+  const [activeConversationId, setActiveConversationId] = useState<string | null>(null);
   const [input, setInput] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const { toast } = useToast();
   const messagesEndRef = useRef<HTMLDivElement>(null);
+  const [isSidebarOpen, setIsSidebarOpen] = useState(true);
+
+  const activeConversation = conversations.find(c => c.id === activeConversationId);
+  const messages = activeConversation?.messages || [];
 
   const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
   };
 
-
   useEffect(() => {
     try {
-      const savedMessages = localStorage.getItem('wondrAiChatHistory');
-      if (savedMessages) {
-        setMessages(JSON.parse(savedMessages));
+      const savedConvos = localStorage.getItem('wondrAiConversations');
+      const convos: Conversation[] = savedConvos ? JSON.parse(savedConvos) : [];
+      setConversations(convos);
+      if (convos.length > 0) {
+        setActiveConversationId(convos[0].id);
+      } else {
+        startNewConversation();
       }
     } catch (error) {
-        console.error("Failed to load chat history:", error);
+        console.error("Failed to load conversations:", error);
         toast({
             variant: 'destructive',
             title: 'Error',
@@ -101,33 +181,87 @@ export default function AiChat() {
   }, [toast]);
 
   useEffect(() => {
-    if(messages.length > 0) {
+    if(conversations.length > 0) {
         try {
-            localStorage.setItem('wondrAiChatHistory', JSON.stringify(messages));
+            localStorage.setItem('wondrAiConversations', JSON.stringify(conversations));
         } catch (error) {
-             console.error("Failed to save chat history:", error);
+             console.error("Failed to save conversations:", error);
         }
     }
-  }, [messages]);
+  }, [conversations]);
 
 
   useEffect(() => {
     scrollToBottom();
   }, [messages, isLoading]);
+  
+  const startNewConversation = () => {
+    const newId = `convo-${Date.now()}`;
+    const newConversation: Conversation = {
+      id: newId,
+      title: "New Chat",
+      messages: []
+    };
+    setConversations(prev => [newConversation, ...prev]);
+    setActiveConversationId(newId);
+  };
+  
+  const deleteConversation = (id: string) => {
+    const updatedConvos = conversations.filter(c => c.id !== id);
+    setConversations(updatedConvos);
+
+    if (activeConversationId === id) {
+        setActiveConversationId(updatedConvos.length > 0 ? updatedConvos[0].id : null);
+        if (updatedConvos.length === 0) {
+            startNewConversation();
+        }
+    }
+    
+    if (updatedConvos.length === 0) {
+       localStorage.removeItem('wondrAiConversations');
+    } else {
+       localStorage.setItem('wondrAiConversations', JSON.stringify(updatedConvos));
+    }
+    
+    toast({ title: "Chat Deleted", description: "The conversation has been removed." });
+  };
+
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!input.trim() || isLoading) return;
+    if (!input.trim() || isLoading || !activeConversationId) return;
 
-    const newMessages: Message[] = [...messages, { role: 'user', content: input }];
-    setMessages(newMessages);
+    const userMessage: Message = { role: 'user', content: input };
+    
+    const updatedConversations = conversations.map(convo => {
+        if (convo.id === activeConversationId) {
+            const isFirstMessage = convo.messages.length === 0;
+            return {
+                ...convo,
+                title: isFirstMessage ? input.substring(0, 30) : convo.title,
+                messages: [...convo.messages, userMessage]
+            };
+        }
+        return convo;
+    });
+
+    setConversations(updatedConversations);
     setInput('');
     setIsLoading(true);
 
     try {
       const chatInput: ChatInput = { question: input };
       const result = await chat(chatInput);
-      setMessages([...newMessages, { role: 'assistant', content: result.answer }]);
+      
+      const assistantMessage: Message = { role: 'assistant', content: result.answer };
+      
+       setConversations(currentConvos => currentConvos.map(convo => {
+         if (convo.id === activeConversationId) {
+            return { ...convo, messages: [...convo.messages, assistantMessage] };
+         }
+         return convo;
+       }));
+
     } catch (error) {
       console.error('Chat error:', error);
       toast({
@@ -135,75 +269,115 @@ export default function AiChat() {
         title: 'Error',
         description: 'Failed to get a response. Please try again.',
       });
-      setMessages(messages);
+      // Revert on error
+      setConversations(currentConvos => currentConvos.map(convo => {
+         if (convo.id === activeConversationId) {
+            return { ...convo, messages: convo.messages.slice(0, -1) };
+         }
+         return convo;
+       }));
     } finally {
       setIsLoading(false);
     }
   };
+  
+  useEffect(() => {
+    const handleResize = () => {
+      if (window.innerWidth < 768) {
+        setIsSidebarOpen(false);
+      } else {
+        setIsSidebarOpen(true);
+      }
+    };
+    window.addEventListener('resize', handleResize);
+    handleResize();
+    return () => window.removeEventListener('resize', handleResize);
+  }, []);
 
   return (
-    <Card className="flex flex-col h-full w-full bg-background border-0 shadow-none rounded-none">
-       <CardHeader className="p-4 border-b">
-        <CardTitle className="flex items-center gap-4">
-            <Sparkles className="h-6 w-6 text-primary" />
-            <span className="text-xl font-headline font-bold">Wondr AI</span>
-        </CardTitle>
-      </CardHeader>
-
-      <CardContent className="flex-1 p-0 overflow-y-auto">
-        <ScrollArea className="h-full">
-            <div className="space-y-6 max-w-4xl mx-auto p-4">
-            {messages.map((message, index) => (
-                <div key={index} className={`flex items-start gap-4 ${message.role === 'user' ? 'justify-end' : ''}`}>
-                {message.role === 'assistant' && (
+    <div className="flex h-full w-full bg-background">
+      <ChatSidebar
+        conversations={conversations}
+        activeConversationId={activeConversationId}
+        onSelectConversation={setActiveConversationId}
+        onNewConversation={startNewConversation}
+        onDeleteConversation={deleteConversation}
+        isOpen={isSidebarOpen}
+      />
+      <div className="flex-1 flex flex-col h-full">
+        <Card className="flex flex-col h-full w-full bg-background border-0 shadow-none rounded-none">
+           <CardHeader className="p-4 border-b">
+            <CardTitle className="flex items-center gap-4">
+                <Button variant="ghost" size="icon" className="md:hidden" onClick={() => setIsSidebarOpen(!isSidebarOpen)}>
+                    <PanelLeft className="h-5 w-5" />
+                </Button>
+                <Sparkles className="h-6 w-6 text-primary" />
+                <span className="text-xl font-headline font-bold">Wondr AI</span>
+            </CardTitle>
+          </CardHeader>
+    
+          <CardContent className="flex-1 p-0 overflow-y-auto">
+             <ScrollArea className="h-full">
+                <div className="space-y-6 max-w-4xl mx-auto p-4">
+                  {messages.length === 0 && !isLoading && (
+                    <div className="text-center text-muted-foreground py-10">
+                      <p>Start a conversation with Wondr AI.</p>
+                      <p>Ask anything, from coding questions to creative ideas.</p>
+                    </div>
+                  )}
+                  {messages.map((message, index) => (
+                    <div key={index} className={`flex items-start gap-4 ${message.role === 'user' ? 'justify-end' : ''}`}>
+                    {message.role === 'assistant' && (
+                        <Avatar className="h-8 w-8">
+                        <AvatarFallback className="bg-primary text-primary-foreground"><Bot className="h-5 w-5"/></AvatarFallback>
+                        </Avatar>
+                    )}
+                    <div className={`rounded-lg p-3 max-w-[85%] ${
+                        message.role === 'user' ? 'bg-primary text-primary-foreground' : 'bg-muted'
+                        }`}>
+                         {message.role === 'assistant' ? <MessageContent content={message.content} /> : <p className="text-sm whitespace-pre-wrap">{message.content}</p> }
+                    </div>
+                    {message.role === 'user' && (
+                        <Avatar className="h-8 w-8">
+                        <AvatarFallback><User className="h-5 w-5"/></AvatarFallback>
+                        </Avatar>
+                    )}
+                    </div>
+                ))}
+                {isLoading && (
+                    <div className="flex items-start gap-4">
                     <Avatar className="h-8 w-8">
-                    <AvatarFallback className="bg-primary text-primary-foreground"><Bot className="h-5 w-5"/></AvatarFallback>
+                        <AvatarFallback className="bg-primary text-primary-foreground"><Bot className="h-5 w-5"/></AvatarFallback>
                     </Avatar>
+                    <div className="rounded-lg p-3 bg-muted">
+                        <p className="text-sm flex items-center gap-2">
+                            <span className="animate-pulse">...</span>
+                        </p>
+                    </div>
+                    </div>
                 )}
-                <div className={`rounded-lg p-3 max-w-[85%] ${
-                    message.role === 'user' ? 'bg-primary text-primary-foreground' : 'bg-muted'
-                    }`}>
-                     {message.role === 'assistant' ? <MessageContent content={message.content} /> : <p className="text-sm whitespace-pre-wrap">{message.content}</p> }
+                 <div ref={messagesEndRef} />
                 </div>
-                {message.role === 'user' && (
-                    <Avatar className="h-8 w-8">
-                    <AvatarFallback><User className="h-5 w-5"/></AvatarFallback>
-                    </Avatar>
-                )}
-                </div>
-            ))}
-            {isLoading && (
-                <div className="flex items-start gap-4">
-                <Avatar className="h-8 w-8">
-                    <AvatarFallback className="bg-primary text-primary-foreground"><Bot className="h-5 w-5"/></AvatarFallback>
-                </Avatar>
-                <div className="rounded-lg p-3 bg-muted">
-                    <p className="text-sm flex items-center gap-2">
-                        <span className="animate-pulse">...</span>
-                    </p>
-                </div>
-                </div>
-            )}
-             <div ref={messagesEndRef} />
-            </div>
-        </ScrollArea>
-      </CardContent>
-
-      <div className="p-4 border-t">
-        <form onSubmit={handleSubmit} className="flex items-center gap-2 max-w-4xl mx-auto">
-          <Input
-            value={input}
-            onChange={(e) => setInput(e.target.value)}
-            placeholder="Ask anything..."
-            autoComplete="off"
-            disabled={isLoading}
-          />
-          <Button type="submit" size="icon" disabled={isLoading || !input.trim()}>
-            <Send className="h-4 w-4" />
-            <span className="sr-only">Send</span>
-          </Button>
-        </form>
+            </ScrollArea>
+          </CardContent>
+    
+          <div className="p-4 border-t">
+            <form onSubmit={handleSubmit} className="flex items-center gap-2 max-w-4xl mx-auto">
+              <Input
+                value={input}
+                onChange={(e) => setInput(e.target.value)}
+                placeholder="Ask anything..."
+                autoComplete="off"
+                disabled={isLoading || !activeConversationId}
+              />
+              <Button type="submit" size="icon" disabled={isLoading || !input.trim() || !activeConversationId}>
+                <Send className="h-4 w-4" />
+                <span className="sr-only">Send</span>
+              </Button>
+            </form>
+          </div>
+        </Card>
       </div>
-    </Card>
+    </div>
   );
 }
