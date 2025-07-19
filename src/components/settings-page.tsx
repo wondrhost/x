@@ -1,80 +1,224 @@
 
 "use client";
 
-import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Instagram, MessageSquare } from 'lucide-react';
-import { GradientCard } from './gradient-card';
+import {
+  Palette,
+  Info,
+  ChevronRight,
+  MessageSquare,
+  Link as LinkIcon,
+} from 'lucide-react';
+import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from '@/components/ui/accordion';
+import { Button } from './ui/button';
 import Link from 'next/link';
-
+import { Card, CardContent } from './ui/card';
+import { GradientCard } from './gradient-card';
+import { Switch } from './ui/switch';
+import { Label } from './ui/label';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 
 const InstagramIcon = (props: React.SVGProps<SVGSVGElement>) => (
-    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}>
-        <rect width="20" height="20" x="2" y="2" rx="5" ry="5"></rect>
-        <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"></path>
-        <line x1="17.5" x2="17.51" y1="6.5" y2="6.5"></line>
-    </svg>
+  <svg
+    xmlns="http://www.w3.org/2000/svg"
+    width="24"
+    height="24"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    {...props}
+  >
+    <rect width="20" height="20" x="2" y="2" rx="5" ry="5"></rect>
+    <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"></path>
+    <line x1="17.5" x2="17.51" y1="6.5" y2="6.5"></line>
+  </svg>
 );
 
 const TelegramIcon = (props: React.SVGProps<SVGSVGElement>) => (
-    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}>
-        <path d="m22 2-7 20-4-9-9-4Z"></path><path d="M22 2 11 13"></path>
-    </svg>
+  <svg
+    xmlns="http://www.w3.org/2000/svg"
+    width="24"
+    height="24"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    {...props}
+  >
+    <path d="m22 2-7 20-4-9-9-4Z"></path>
+    <path d="M22 2 11 13"></path>
+  </svg>
 );
 
 const YouTubeIcon = (props: React.SVGProps<SVGSVGElement>) => (
-    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}>
-      <path d="M2.5 17a24.12 24.12 0 0 1 0-10C2.5 4.64 4.86 2 8.5 2h7c3.64 0 6 2.64 6 5v10c0 2.36-2.36 5-6 5h-7c-3.64 0-6-2.64-6-5Z"></path>
-      <path d="m10 15 5-3-5-3z"></path>
-    </svg>
+  <svg
+    xmlns="http://www.w3.org/2000/svg"
+    width="24"
+    height="24"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    {...props}
+  >
+    <path d="M2.5 17a24.12 24.12 0 0 1 0-10C2.5 4.64 4.86 2 8.5 2h7c3.64 0 6 2.64 6 5v10c0 2.36-2.36 5-6 5h-7c-3.64 0-6-2.64-6-5Z"></path>
+    <path d="m10 15 5-3-5-3z"></path>
+  </svg>
 );
 
+const SettingRow = ({
+  icon,
+  title,
+  children,
+}: {
+  icon: React.ElementType;
+  title: string;
+  children: React.ReactNode;
+}) => (
+  <div className="flex items-center justify-between p-4">
+    <div className="flex items-center gap-4">
+      {React.createElement(icon, { className: 'h-5 w-5 text-primary' })}
+      <span className="font-medium">{title}</span>
+    </div>
+    {children}
+  </div>
+);
+
+const LinkRow = ({
+  icon,
+  title,
+  href,
+  iconColor,
+}: {
+  icon: React.ElementType;
+  title: string;
+  href: string;
+  iconColor?: string;
+}) => (
+  <Link href={href} target="_blank" rel="noopener noreferrer" className="block">
+    <div className="flex items-center justify-between p-4 hover:bg-muted/50 rounded-lg">
+      <div className="flex items-center gap-4">
+        {React.createElement(icon, { className: `h-5 w-5 ${iconColor}` })}
+        <span className="font-medium">{title}</span>
+      </div>
+      <ChevronRight className="h-5 w-5 text-muted-foreground" />
+    </div>
+  </Link>
+);
 
 export default function SettingsPage() {
   return (
-    <div className="space-y-8">
-        <GradientCard>
-            <Card className="bg-card/80 backdrop-blur-sm">
-                <CardHeader>
-                    <CardTitle className="font-headline">Connect with the Developer</CardTitle>
-                </CardHeader>
-                <CardContent className="space-y-4">
-                    <Button asChild variant="outline" className="w-full justify-start gap-4">
-                        <Link href="https://Instagram.com/wondrkart67" target="_blank" rel="noopener noreferrer">
-                            <InstagramIcon className="h-5 w-5 text-pink-500" />
-                            <span>Instagram</span>
-                        </Link>
-                    </Button>
-                     <Button asChild variant="outline" className="w-full justify-start gap-4">
-                        <Link href="https://t.me/wondrkart09" target="_blank" rel="noopener noreferrer">
-                            <TelegramIcon className="h-5 w-5 text-sky-500" />
-                            <span>Telegram</span>
-                        </Link>
-                    </Button>
-                     <Button asChild variant="outline" className="w-full justify-start gap-4">
-                        <Link href="https://youtube.com/@wondrkart" target="_blank" rel="noopener noreferrer">
-                            <YouTubeIcon className="h-5 w-5 text-red-500" />
-                            <span>YouTube</span>
-                        </Link>
-                    </Button>
-                </CardContent>
-            </Card>
-        </GradientCard>
-        <GradientCard>
-            <Card className="bg-card/80 backdrop-blur-sm">
-                <CardHeader>
-                    <CardTitle className="font-headline">Feedback & Support</CardTitle>
-                </CardHeader>
-                 <CardContent className="space-y-4">
-                    <Button asChild variant="outline" className="w-full justify-start gap-4">
-                        <Link href="https://wa.me/917209133179" target="_blank" rel="noopener noreferrer">
-                            <MessageSquare className="h-5 w-5 text-green-500" />
-                            <span>Give feedback / Request a feature</span>
-                        </Link>
-                    </Button>
-                </CardContent>
-            </Card>
-        </GradientCard>
-      </div>
+    <div className="space-y-6">
+      <h2 className="text-2xl font-headline font-bold text-center">Settings</h2>
+      <GradientCard>
+        <Card className="bg-card/80 backdrop-blur-sm p-0">
+          <CardContent className="p-0">
+            <Accordion type="single" collapsible defaultValue="general" className="w-full">
+              <AccordionItem value="general">
+                <AccordionTrigger className="px-4">
+                  <div className="flex items-center gap-2">
+                    <Palette />
+                    <span className="font-headline text-lg">General</span>
+                  </div>
+                </AccordionTrigger>
+                <AccordionContent className="px-0 pb-0">
+                  <div className="divide-y divide-border">
+                    <SettingRow title="Theme">
+                      <Select defaultValue="dark">
+                        <SelectTrigger className="w-[180px]">
+                          <SelectValue placeholder="Select theme" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="light">Light</SelectItem>
+                          <SelectItem value="dark">Dark</SelectItem>
+                          <SelectItem value="system">System</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </SettingRow>
+                    <SettingRow title="Auto-save Creations">
+                      <Switch defaultChecked />
+                    </SettingRow>
+                  </div>
+                </AccordionContent>
+              </AccordionItem>
+              <AccordionItem value="connect">
+                <AccordionTrigger className="px-4">
+                  <div className="flex items-center gap-2">
+                    <LinkIcon />
+                    <span className="font-headline text-lg">Connect</span>
+                  </div>
+                </AccordionTrigger>
+                <AccordionContent className="px-2 pb-2">
+                  <div className="space-y-1">
+                    <LinkRow
+                      icon={InstagramIcon}
+                      title="Instagram"
+                      href="https://Instagram.com/wondrkart67"
+                      iconColor="text-pink-500"
+                    />
+                    <LinkRow
+                      icon={TelegramIcon}
+                      title="Telegram"
+                      href="https://t.me/wondrkart09"
+                      iconColor="text-sky-500"
+                    />
+                    <LinkRow
+                      icon={YouTubeIcon}
+                      title="YouTube"
+                      href="https://youtube.com/@wondrkart"
+                      iconColor="text-red-500"
+                    />
+                  </div>
+                </AccordionContent>
+              </AccordionItem>
+              <AccordionItem value="about" className="border-b-0">
+                <AccordionTrigger className="px-4">
+                  <div className="flex items-center gap-2">
+                    <Info />
+                    <span className="font-headline text-lg">About & Support</span>
+                  </div>
+                </AccordionTrigger>
+                <AccordionContent className="px-2 pb-2">
+                  <div className="space-y-1">
+                     <LinkRow
+                      icon={MessageSquare}
+                      title="Feedback & Feature Request"
+                      href="https://wa.me/917209133179"
+                      iconColor="text-green-500"
+                    />
+                    <Link href="#" className="block">
+                       <div className="flex items-center justify-between p-4 hover:bg-muted/50 rounded-lg">
+                          <div className="flex items-center gap-4">
+                            <Info className="h-5 w-5 text-blue-500" />
+                            <span className="font-medium">App Version</span>
+                          </div>
+                          <span className="text-muted-foreground">1.0.0</span>
+                        </div>
+                    </Link>
+                  </div>
+                </AccordionContent>
+              </AccordionItem>
+            </Accordion>
+          </CardContent>
+        </Card>
+      </GradientCard>
+    </div>
   );
 }
