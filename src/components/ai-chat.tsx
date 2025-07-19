@@ -74,7 +74,7 @@ const MessageContent: FC<{ content: string }> = ({ content }) => {
   const parts = content.split(/(```[\s\S]*?```)/g).filter(Boolean);
 
   return (
-    <div className="text-sm space-y-4">
+    <div className="text-sm space-y-4 w-full">
       {parts.map((part, index) => {
         const match = part.match(/```(\w*)\n([\s\S]*?)```/);
         if (match) {
@@ -187,6 +187,7 @@ export default function AiChat() {
             description: 'Could not load chat history.',
         });
     }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [toast]);
 
   useEffect(() => {
@@ -352,7 +353,7 @@ export default function AiChat() {
                             <AvatarFallback className="bg-primary text-primary-foreground"><Bot className="h-5 w-5"/></AvatarFallback>
                             </Avatar>
                         )}
-                        <div className={cn("group rounded-lg p-3 max-w-[85%] relative", isAiMessage ? 'bg-muted' : 'bg-primary text-primary-foreground')}>
+                        <div className={cn("group rounded-lg p-3 max-w-[85%] relative flex", isAiMessage ? 'bg-muted' : 'bg-primary text-primary-foreground')}>
                              {isAiMessage ? <MessageContent content={message.content} /> : <p className="text-sm whitespace-pre-wrap">{message.content}</p> }
                         </div>
                         {isAiMessage && !hasCode && (
