@@ -2,28 +2,28 @@
 "use client";
 
 import { useState } from 'react';
-import { Image, Video, LayoutGrid, Settings as SettingsIcon, User, LogOut } from 'lucide-react';
+import { Image, Video, LayoutGrid, User, LogOut } from 'lucide-react';
 import ImageGenerator from '@/components/image-generator';
 import VideoGenerator from '@/components/video-generator';
 import MyCreations from '@/components/my-creations';
-import Settings from '@/components/settings';
 import { cn } from '@/lib/utils';
 import { useAuth } from '@/contexts/auth-context';
 import { Button } from './ui/button';
 import Link from 'next/link';
+import AccountPage from './account-page';
 
-type Tab = 'image' | 'video' | 'creations' | 'settings';
+type Tab = 'image' | 'video' | 'creations' | 'account';
 
 const tabs = [
   { id: 'image', label: 'Image', icon: Image },
   { id: 'video', label: 'Video', icon: Video },
   { id: 'creations', label: 'Creations', icon: LayoutGrid },
-  { id: 'settings', label: 'Settings', icon: SettingsIcon },
+  { id: 'account', label: 'Account', icon: User },
 ];
 
 export default function AppShell() {
   const [activeTab, setActiveTab] = useState<Tab>('image');
-  const { user, userData, signOut } = useAuth();
+  const { user, userData } = useAuth();
 
   const renderContent = () => {
     switch (activeTab) {
@@ -33,8 +33,8 @@ export default function AppShell() {
         return <VideoGenerator />;
       case 'creations':
         return <MyCreations />;
-      case 'settings':
-        return <Settings />;
+      case 'account':
+        return <AccountPage />;
       default:
         return <ImageGenerator />;
     }
@@ -51,9 +51,6 @@ export default function AppShell() {
                     <div className="font-bold text-primary">{userData.credits} Credits</div>
                     <div className="text-xs text-muted-foreground">{user.email}</div>
                 </div>
-                <Button variant="ghost" size="icon" asChild>
-                    <Link href="/account"><User /></Link>
-                </Button>
              </div>
            )}
         </header>

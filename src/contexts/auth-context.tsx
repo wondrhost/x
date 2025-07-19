@@ -2,7 +2,7 @@
 'use client';
 
 import { createContext, useContext, useEffect, useState, ReactNode } from 'react';
-import { onAuthStateChanged, User } from 'firebase/auth';
+import { onAuthStateChanged, User, updatePassword as firebaseUpdatePassword } from 'firebase/auth';
 import { doc, getDoc, setDoc, onSnapshot, DocumentData, Firestore, runTransaction } from 'firebase/firestore';
 import { auth, db, signUpWithEmail, signInWithEmail, signOutUser } from '@/lib/firebase';
 import { useRouter } from 'next/navigation';
@@ -19,6 +19,7 @@ interface AuthContextType {
   signUp: typeof signUpWithEmail;
   signIn: typeof signInWithEmail;
   signOut: () => Promise<void>;
+  updatePassword: (newPassword: string) => Promise<void>;
   deductCredits: (amount: number) => Promise<void>;
 }
 
@@ -71,6 +72,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     await signOutUser();
     router.push('/');
   };
+  
+  const updatePassword = async (newPassword: string) => {
+    if (!auth.currentUser) throw new Error("User not authenticated.");
+    await firebaseUpdatePassword(auth.currentUser, newPassword);
+  }
 
   const deductCredits = async (amount: number) => {
     if (!user) throw new Error("User not authenticated");
@@ -101,6 +107,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     signUp: signUpWithEmail,
     signIn: signInWithEmail,
     signOut: handleSignOut,
+    updatePassword,
     deductCredits,
   };
 

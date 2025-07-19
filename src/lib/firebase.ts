@@ -1,6 +1,6 @@
 
 import { initializeApp, getApps, getApp } from 'firebase/app';
-import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut } from 'firebase/auth';
+import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, updatePassword } from 'firebase/auth';
 import { getFirestore } from 'firebase/firestore';
 
 const firebaseConfig = {
@@ -29,5 +29,8 @@ const signInWithEmail = (email, password) => {
 const signOutUser = () => {
   return signOut(auth);
 };
+
+// Note: firebase/auth updatePassword requires the user to be recently signed in.
+// You might need to implement re-authentication logic for this to work securely.
 
 export { app, auth, db, signUpWithEmail, signInWithEmail, signOutUser };
