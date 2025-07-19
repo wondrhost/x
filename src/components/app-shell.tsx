@@ -2,28 +2,26 @@
 "use client";
 
 import { useEffect, useState, useCallback } from 'react';
-import { Image, Video, LayoutGrid, User, Settings, Sparkles } from 'lucide-react';
+import { Image, Video, LayoutGrid, Settings, Sparkles } from 'lucide-react';
 import ImageGenerator from '@/components/image-generator';
 import VideoGenerator from '@/components/video-generator';
 import MyCreations from '@/components/my-creations';
 import { cn } from '@/lib/utils';
 import { useAuth } from '@/contexts/auth-context';
-import AccountPage from './account-page';
 import SettingsPage from './settings-page';
 import { useRouter } from 'next/navigation';
 import { Skeleton } from './ui/skeleton';
 import { Sheet, SheetContent } from '@/components/ui/sheet';
 import AiChat from './ai-chat';
 
-type Tab = 'image' | 'video' | 'creations' | 'settings' | 'account';
+type Tab = 'image' | 'video' | 'creations' | 'settings';
 
 const tabs = [
   { id: 'image', label: 'Image', icon: Image },
   { id: 'video', label: 'Video', icon: Video },
-  // Placeholder for the center button
   { id: 'chat', label: 'Chat', icon: Sparkles, isCentral: true },
   { id: 'creations', label: 'Creations', icon: LayoutGrid },
-  { id: 'account', label: 'Account', icon: User },
+  { id: 'settings', label: 'Settings', icon: Settings },
 ];
 
 export default function AppShell() {
@@ -79,8 +77,6 @@ export default function AppShell() {
         return <MyCreations />;
       case 'settings':
         return <SettingsPage />;
-      case 'account':
-        return <AccountPage />;
       default:
         return <ImageGenerator />;
     }

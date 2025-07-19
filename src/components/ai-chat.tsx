@@ -66,7 +66,7 @@ export default function AiChat() {
       <SheetHeader className="p-4 border-b text-left">
         <SheetTitle className="flex items-center gap-4">
             <Sparkles className="h-6 w-6 text-primary" />
-            <span className="text-xl font-headline font-bold">AI Assistant</span>
+            <span className="text-xl font-headline font-bold">Wondr AI</span>
         </SheetTitle>
       </SheetHeader>
 

@@ -10,7 +10,7 @@ export default function AccountRedirect() {
   const router = useRouter();
 
   useEffect(() => {
-    router.replace('/#account');
+    router.replace('/#settings');
   }, [router]);
 
   return (
