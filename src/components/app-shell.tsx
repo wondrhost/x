@@ -11,29 +11,27 @@ import { useAuth } from '@/contexts/auth-context';
 import SettingsPage from './settings-page';
 import { useRouter } from 'next/navigation';
 import { Skeleton } from './ui/skeleton';
-import { Sheet, SheetContent } from '@/components/ui/sheet';
 import AiChat from './ai-chat';
 
-type Tab = 'image' | 'video' | 'creations' | 'settings';
+type Tab = 'image' | 'video' | 'chat' | 'creations' | 'settings';
 
 const tabs = [
   { id: 'image', label: 'Image', icon: Image },
   { id: 'video', label: 'Video', icon: Video },
-  { id: 'chat', label: 'Chat', icon: Sparkles, isCentral: true },
+  { id: 'chat', label: 'Chat', icon: Sparkles },
   { id: 'creations', label: 'Creations', icon: LayoutGrid },
   { id: 'settings', label: 'Settings', icon: Settings },
 ];
 
 export default function AppShell() {
   const [activeTab, setActiveTab] = useState<Tab>('image');
-  const [isChatOpen, setIsChatOpen] = useState(false);
   const { loading } = useAuth();
   const router = useRouter();
 
-  const getTabFromHash = useCallback(() => {
+  const getTabFromHash = useCallback((): Tab => {
     if (typeof window === 'undefined') return 'image';
     const hash = window.location.hash.substring(1);
-    const isValidTab = tabs.some(t => t.id === hash && !t.isCentral);
+    const isValidTab = tabs.some(t => t.id === hash);
     return isValidTab ? (hash as Tab) : 'image';
   }, []);
 
@@ -50,11 +48,7 @@ export default function AppShell() {
     };
   }, [getTabFromHash]);
 
-  const handleTabClick = (tabId: Tab | 'chat') => {
-    if (tabId === 'chat') {
-        setIsChatOpen(true);
-        return;
-    }
+  const handleTabClick = (tabId: Tab) => {
     setActiveTab(tabId);
     router.replace(`/#${tabId}`, { scroll: false });
   };
@@ -62,7 +56,7 @@ export default function AppShell() {
   const renderContent = () => {
     if (loading) {
       return (
-         <div className="space-y-8">
+         <div className="space-y-8 p-4 md:p-6">
             <Skeleton className="w-full h-64 rounded-lg" />
             <Skeleton className="w-full h-32 rounded-lg" />
         </div>
@@ -70,20 +64,22 @@ export default function AppShell() {
     }
     switch (activeTab) {
       case 'image':
-        return <ImageGenerator />;
+        return <div className="p-4 md:p-6"><ImageGenerator /></div>;
       case 'video':
-        return <VideoGenerator />;
+        return <div className="p-4 md:p-6"><VideoGenerator /></div>;
+      case 'chat':
+        return <AiChat />;
       case 'creations':
-        return <MyCreations />;
+        return <div className="p-4 md:p-6"><MyCreations /></div>;
       case 'settings':
-        return <SettingsPage />;
+        return <div className="p-4 md:p-6"><SettingsPage /></div>;
       default:
-        return <ImageGenerator />;
+        return <div className="p-4 md:p-6"><ImageGenerator /></div>;
     }
   };
 
   return (
-    <div className="flex flex-col h-screen">
+    <div className="flex flex-col h-screen bg-background">
       <header className="flex items-center justify-between p-4 border-b">
         <div className="flex items-center gap-2">
            <svg width="32" height="32" viewBox="0 0 128 128" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -103,47 +99,27 @@ export default function AppShell() {
         </div>
       </header>
 
-      <main className="flex-1 overflow-y-auto p-4 md:p-6">
+      <main className="flex-1 overflow-y-auto">
         {renderContent()}
       </main>
 
-      <nav className="border-t relative">
+      <nav className="border-t">
         <div className="flex justify-around items-center p-2">
-          {tabs.map((tab) => {
-             if (tab.isCentral) {
-              return (
-                <button
-                  key={tab.id}
-                  onClick={() => handleTabClick('chat')}
-                  className="bg-primary text-primary-foreground rounded-full w-16 h-16 flex items-center justify-center -translate-y-6 shadow-lg shadow-primary/40 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 focus:ring-offset-background"
-                  aria-label="Open AI Chat"
-                >
-                  <tab.icon className="h-8 w-8" />
-                </button>
-              );
-            }
-            return (
-                <button
-                key={tab.id}
-                onClick={() => handleTabClick(tab.id as Tab)}
-                className={cn(
-                    'flex-1 flex flex-col items-center justify-center p-2 rounded-lg transition-colors',
-                    activeTab === tab.id ? 'text-primary' : 'text-muted-foreground hover:text-foreground'
-                )}
-                >
-                <tab.icon className="h-5 w-5" />
-                <span className="text-xs mt-1">{tab.label}</span>
-                </button>
-            )
-          })}
+          {tabs.map((tab) => (
+            <button
+            key={tab.id}
+            onClick={() => handleTabClick(tab.id as Tab)}
+            className={cn(
+                'flex-1 flex flex-col items-center justify-center p-2 rounded-lg transition-colors gap-1',
+                activeTab === tab.id ? 'text-primary' : 'text-muted-foreground hover:text-foreground'
+            )}
+            >
+            <tab.icon className="h-5 w-5" />
+            <span className="text-xs">{tab.label}</span>
+            </button>
+          ))}
         </div>
       </nav>
-
-        <Sheet open={isChatOpen} onOpenChange={setIsChatOpen}>
-            <SheetContent side="bottom" className="h-[90vh] flex flex-col p-0">
-                <AiChat />
-            </SheetContent>
-        </Sheet>
     </div>
   );
 }
