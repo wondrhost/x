@@ -9,6 +9,8 @@ import {
   MessageSquare,
   Link as LinkIcon,
   Save,
+  DatabaseZap,
+  Trash2,
 } from 'lucide-react';
 import {
   Accordion,
@@ -21,14 +23,18 @@ import Link from 'next/link';
 import { Card, CardContent } from './ui/card';
 import { GradientCard } from './gradient-card';
 import { Switch } from './ui/switch';
-import { Label } from './ui/label';
+import { useToast } from '@/hooks/use-toast';
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 
 const InstagramIcon = (props: React.SVGProps<SVGSVGElement>) => (
   <svg
@@ -126,6 +132,26 @@ const LinkRow = ({
 );
 
 export default function SettingsPage() {
+  const { toast } = useToast();
+
+  const handleClearCreations = () => {
+    try {
+      localStorage.removeItem('wondrAiCreations');
+      window.dispatchEvent(new Event('creations-updated'));
+      toast({
+        title: 'Creations Cleared',
+        description: 'All your saved creations have been deleted.',
+      });
+    } catch (error) {
+      console.error('Failed to clear creations:', error);
+      toast({
+        variant: 'destructive',
+        title: 'Error',
+        description: 'Could not clear creations. Please try again.',
+      });
+    }
+  };
+
   return (
     <div className="space-y-6">
       <h2 className="text-2xl font-headline font-bold text-center">Settings</h2>
@@ -142,21 +168,49 @@ export default function SettingsPage() {
                 </AccordionTrigger>
                 <AccordionContent className="px-0 pb-0">
                   <div className="divide-y divide-border">
-                    <SettingRow icon={Palette} title="Theme">
-                      <Select defaultValue="dark">
-                        <SelectTrigger className="w-[180px]">
-                          <SelectValue placeholder="Select theme" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="light">Light</SelectItem>
-                          <SelectItem value="dark">Dark</SelectItem>
-                          <SelectItem value="system">System</SelectItem>
-                        </SelectContent>
-                      </Select>
-                    </SettingRow>
                     <SettingRow icon={Save} title="Auto-save Creations">
                       <Switch defaultChecked />
                     </SettingRow>
+                  </div>
+                </AccordionContent>
+              </AccordionItem>
+               <AccordionItem value="data-management">
+                <AccordionTrigger className="px-4">
+                  <div className="flex items-center gap-2">
+                    <DatabaseZap />
+                    <span className="font-headline text-lg">Data Management</span>
+                  </div>
+                </AccordionTrigger>
+                <AccordionContent className="px-4 pt-2 pb-4">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <p className="font-medium">Clear All Creations</p>
+                      <p className="text-sm text-muted-foreground">Permanently delete all saved images and videos.</p>
+                    </div>
+                    <AlertDialog>
+                      <AlertDialogTrigger asChild>
+                        <Button variant="destructive" size="sm">
+                          <Trash2 className="mr-2 h-4 w-4" /> Clear
+                        </Button>
+                      </AlertDialogTrigger>
+                      <AlertDialogContent>
+                        <AlertDialogHeader>
+                          <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
+                          <AlertDialogDescription>
+                            This action cannot be undone. This will permanently delete all of your creations from this device.
+                          </AlertDialogDescription>
+                        </AlertDialogHeader>
+                        <AlertDialogFooter>
+                          <AlertDialogCancel>Cancel</AlertDialogCancel>
+                          <AlertDialogAction
+                            onClick={handleClearCreations}
+                            className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                          >
+                            Yes, delete everything
+                          </AlertDialogAction>
+                        </AlertDialogFooter>
+                      </AlertDialogContent>
+                    </AlertDialog>
                   </div>
                 </AccordionContent>
               </AccordionItem>
