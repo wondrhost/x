@@ -1,7 +1,7 @@
 
 import { initializeApp, getApps, getApp, FirebaseApp } from 'firebase/app';
 import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut } from 'firebase/auth';
-import { getFirestore, enableIndexedDbPersistence, collection, addDoc, serverTimestamp, query, where, onSnapshot, doc, deleteDoc, getDocs, writeBatch } from 'firebase/firestore';
+import { getFirestore, enableIndexedDbPersistence, collection, addDoc, serverTimestamp, query, where, onSnapshot, doc, deleteDoc, getDocs, writeBatch, orderBy, limit } from 'firebase/firestore';
 import { getStorage, ref, uploadString, getDownloadURL, deleteObject } from "firebase/storage";
 
 const firebaseConfig = {
@@ -61,7 +61,18 @@ const addCreation = async (creationData) => {
 };
 
 const getCreations = (userId, callback) => {
-    const q = query(creationsCollection, where("userId", "==", userId));
+    const q = query(creationsCollection, where("userId", "==", userId), orderBy("timestamp", "desc"));
+    return onSnapshot(q, (querySnapshot) => {
+        const creations = [];
+        querySnapshot.forEach((doc) => {
+            creations.push({ id: doc.id, ...doc.data() });
+        });
+        callback(creations);
+    });
+};
+
+const getPublicCreations = (callback) => {
+    const q = query(creationsCollection, orderBy("timestamp", "desc"), limit(10));
     return onSnapshot(q, (querySnapshot) => {
         const creations = [];
         querySnapshot.forEach((doc) => {
@@ -112,6 +123,7 @@ export {
     signOutUser,
     addCreation,
     getCreations,
+    getPublicCreations,
     deleteCreation,
     deleteAllUserCreations,
     ref,

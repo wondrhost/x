@@ -5,7 +5,7 @@ import { useEffect, useState } from 'react';
 import Image from 'next/image';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardFooter } from '@/components/ui/card';
-import { Trash2, Download, Image as ImageIcon, Video as VideoIcon, Copy, Check, Eye, LogIn } from 'lucide-react';
+import { Trash2, Download, Image as ImageIcon, Video as VideoIcon, Copy, Check, Eye, LogIn, Sparkles } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import type { Creation } from '@/lib/types';
 import { GradientCard } from '@/components/gradient-card';
@@ -22,10 +22,10 @@ import {
 } from "@/components/ui/alert-dialog";
 import { AnimatePresence, motion } from 'framer-motion';
 import { useAuth } from '@/contexts/auth-context';
-import { getCreations, deleteCreation } from '@/lib/firebase';
+import { getCreations, getPublicCreations, deleteCreation } from '@/lib/firebase';
 import { Skeleton } from './ui/skeleton';
 
-const CreationCard = ({ creation, onDelete }: { creation: Creation, onDelete: (id: string, storagePath: string) => void }) => {
+const CreationCard = ({ creation, onDelete, isPublic }: { creation: Creation, onDelete: (id: string, storagePath: string) => void, isPublic: boolean }) => {
     const { toast } = useToast();
     const [isPromptVisible, setIsPromptVisible] = useState(false);
     const [copiedId, setCopiedId] = useState<string | null>(null);
@@ -109,26 +109,29 @@ const CreationCard = ({ creation, onDelete }: { creation: Creation, onDelete: (i
                             <Download className="h-4 w-4" />
                             <span className="sr-only">Download</span>
                         </Button>
-                        <AlertDialog>
-                          <AlertDialogTrigger asChild>
-                             <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive/70 hover:text-destructive hover:bg-destructive/10">
-                                <Trash2 className="h-4 w-4"/>
-                                <span className="sr-only">Delete</span>
-                            </Button>
-                          </AlertDialogTrigger>
-                          <AlertDialogContent>
-                            <AlertDialogHeader>
-                              <AlertDialogTitle>Are you sure?</AlertDialogTitle>
-                              <AlertDialogDescription>
-                                This action cannot be undone. This will permanently delete this creation from cloud storage.
-                              </AlertDialogDescription>
-                            </AlertDialogHeader>
-                            <AlertDialogFooter>
-                              <AlertDialogCancel>Cancel</AlertDialogCancel>
-                              <AlertDialogAction onClick={() => onDelete(creation.id, creation.storagePath)} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">Yes, delete it</AlertDialogAction>
-                            </AlertDialogFooter>
-                          </AlertDialogContent>
-                        </AlertDialog>
+                        {!isPublic && (
+                             <AlertDialog>
+                                <AlertDialogTrigger asChild>
+                                    <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive/70 hover:text-destructive hover:bg-destructive/10">
+                                        <Trash2 className="h-4 w-4"/>
+                                        <span className="sr-only">Delete</span>
+                                    </Button>
+                                </AlertDialogTrigger>
+                                <AlertDialogContent>
+                                    <AlertDialogHeader>
+                                    <AlertDialogTitle>Are you sure?</AlertDialogTitle>
+                                    <AlertDialogDescription>
+                                        This action cannot be undone. This will permanently delete this creation from cloud storage.
+                                    </AlertDialogDescription>
+                                    </AlertDialogHeader>
+                                    <AlertDialogFooter>
+                                    <AlertDialogCancel>Cancel</AlertDialogCancel>
+                                    <AlertDialogAction onClick={() => onDelete(creation.id, creation.storagePath)} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">Yes, delete it</AlertDialogAction>
+                                    </AlertDialogFooter>
+                                </AlertDialogContent>
+                            </AlertDialog>
+                        )}
+                       
                     </div>
                 </CardFooter>
             </Card>
@@ -165,22 +168,22 @@ export default function MyCreations() {
   const [loadingCreations, setLoadingCreations] = useState(true);
 
   useEffect(() => {
-    if (authLoading) return;
-    if (!user) {
-        setCreations([]);
-        setLoadingCreations(false);
-        return;
+    setLoadingCreations(true);
+    let unsubscribe: () => void;
+    if (user) {
+        unsubscribe = getCreations(user.uid, (fetchedCreations) => {
+            setCreations(fetchedCreations);
+            setLoadingCreations(false);
+        });
+    } else {
+        unsubscribe = getPublicCreations((fetchedCreations) => {
+            setCreations(fetchedCreations);
+            setLoadingCreations(false);
+        });
     }
 
-    setLoadingCreations(true);
-    const unsubscribe = getCreations(user.uid, (fetchedCreations) => {
-        const sortedCreations = fetchedCreations.sort((a,b) => b.timestamp?.toMillis() - a.timestamp?.toMillis());
-        setCreations(sortedCreations);
-        setLoadingCreations(false);
-    });
-
     return () => unsubscribe();
-  }, [user, authLoading]);
+  }, [user]);
 
   const handleDelete = async (id: string, storagePath: string) => {
     try {
@@ -203,27 +206,40 @@ export default function MyCreations() {
 
   return (
     <div className="space-y-6">
-      <h2 className="text-2xl font-headline font-bold text-center">My Creations</h2>
+      <h2 className="text-2xl font-headline font-bold text-center">
+        {user ? 'My Creations' : 'Public Gallery'}
+      </h2>
 
       {isLoading ? (
         <CreationsSkeleton />
-      ) : !user ? (
-        <div className="text-center text-muted-foreground py-10">
-          <LogIn className="mx-auto h-12 w-12 text-muted-foreground/50"/>
-          <p className="mt-4 font-bold">Please log in to see your creations.</p>
-          <p>Your generated images will be saved here once you're logged in.</p>
-        </div>
       ) : creations.length === 0 ? (
         <div className="text-center text-muted-foreground py-10">
-          <p>You haven't generated anything yet.</p>
-          <p>Go to the Image or Video tab to start creating!</p>
+          <Sparkles className="mx-auto h-12 w-12 text-muted-foreground/50"/>
+           {user ? (
+            <>
+              <p className="mt-4 font-bold">You haven't generated anything yet.</p>
+              <p>Go to the Image or Video tab to start creating!</p>
+            </>
+           ) : (
+             <>
+               <p className="mt-4 font-bold">Nothing here yet.</p>
+               <p>Creations from the community will appear here.</p>
+             </>
+           )}
         </div>
       ) : (
+        <>
+        {!user && (
+            <p className="text-center text-muted-foreground -mt-4">
+                This is a gallery of recent public creations. <a href="/#settings" className="text-primary underline">Log in</a> to see your own.
+            </p>
+        )}
         <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
           {creations.map((creation) => (
-            <CreationCard key={creation.id} creation={creation} onDelete={handleDelete} />
+            <CreationCard key={creation.id} creation={creation} onDelete={handleDelete} isPublic={!user}/>
           ))}
         </div>
+        </>
       )}
     </div>
   );
