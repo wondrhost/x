@@ -294,12 +294,19 @@ export default function AiChat() {
     return () => window.removeEventListener('resize', handleResize);
   }, []);
 
+  const handleSelectConversation = (id: string) => {
+    setActiveConversationId(id);
+    if (window.innerWidth < 768) {
+      setIsSidebarOpen(false);
+    }
+  };
+
   return (
     <div className="flex h-full w-full bg-background">
       <ChatSidebar
         conversations={conversations}
         activeConversationId={activeConversationId}
-        onSelectConversation={setActiveConversationId}
+        onSelectConversation={handleSelectConversation}
         onNewConversation={startNewConversation}
         onDeleteConversation={deleteConversation}
         isOpen={isSidebarOpen}
