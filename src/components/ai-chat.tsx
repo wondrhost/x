@@ -60,7 +60,6 @@ const MessageContent: FC<{ content: string }> = ({ content }) => {
           const code = match[2] || '';
           return <CodeBlock key={index} language={language} value={code} />;
         }
-        // Use whitespace-pre-wrap to preserve newlines and formatting in plain text
         return <p key={index} className="whitespace-pre-wrap">{part}</p>;
       })}
     </div>
@@ -75,7 +74,6 @@ export default function AiChat() {
   const scrollAreaRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    // Load messages from local storage on component mount
     try {
       const savedMessages = localStorage.getItem('wondrAiChatHistory');
       if (savedMessages) {
@@ -92,7 +90,6 @@ export default function AiChat() {
   }, [toast]);
 
   useEffect(() => {
-    // Save messages to local storage whenever they change
     if(messages.length > 0) {
         try {
             localStorage.setItem('wondrAiChatHistory', JSON.stringify(messages));
@@ -132,7 +129,6 @@ export default function AiChat() {
         title: 'Error',
         description: 'Failed to get a response. Please try again.',
       });
-      // On error, remove the user's message that failed
       setMessages(messages);
     } finally {
       setIsLoading(false);
@@ -149,8 +145,8 @@ export default function AiChat() {
       </CardHeader>
 
       <CardContent className="flex-1 p-0">
-        <ScrollArea className="h-full p-4" ref={scrollAreaRef}>
-            <div className="space-y-6 max-w-4xl mx-auto">
+        <ScrollArea className="h-full" ref={scrollAreaRef}>
+            <div className="space-y-6 max-w-4xl mx-auto p-4">
             {messages.map((message, index) => (
                 <div key={index} className={`flex items-start gap-4 ${message.role === 'user' ? 'justify-end' : ''}`}>
                 {message.role === 'assistant' && (
