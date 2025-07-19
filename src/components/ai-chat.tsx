@@ -32,7 +32,7 @@ const CodeBlock: FC<{ language: string; value: string }> = ({ language, value })
   };
 
   return (
-    <div className="relative font-sans">
+    <div className="relative font-sans text-left">
        <div className="flex items-center justify-between bg-zinc-700 px-4 py-1.5 rounded-t-lg">
         <span className="text-xs text-zinc-300">{language || 'code'}</span>
         <Button variant="ghost" size="icon" className="h-6 w-6 text-zinc-300 hover:bg-zinc-600 hover:text-white" onClick={handleCopy}>
@@ -40,7 +40,13 @@ const CodeBlock: FC<{ language: string; value: string }> = ({ language, value })
           <span className="sr-only">Copy code</span>
         </Button>
       </div>
-      <SyntaxHighlighter language={language} style={vscDarkPlus} customStyle={{ margin: 0, borderRadius: '0 0 0.5rem 0.5rem', padding: '1rem' }}>
+      <SyntaxHighlighter 
+        language={language} 
+        style={vscDarkPlus} 
+        customStyle={{ margin: 0, borderRadius: '0 0 0.5rem 0.5rem', padding: '1rem' }}
+        wrapLongLines={true}
+        codeTagProps={{ style: { whiteSpace: 'pre-wrap', wordBreak: 'break-all' } }}
+      >
         {value}
       </SyntaxHighlighter>
     </div>
@@ -60,7 +66,7 @@ const MessageContent: FC<{ content: string }> = ({ content }) => {
           const code = match[2] || '';
           return <CodeBlock key={index} language={language} value={code} />;
         }
-        return <p key={index} className="whitespace-pre-wrap">{part}</p>;
+        return <p key={index} className="whitespace-pre-wrap text-left">{part}</p>;
       })}
     </div>
   );
