@@ -74,7 +74,7 @@ const CreationCard = ({ creation, onDelete }: { creation: Creation, onDelete: (i
                             exit={{ opacity: 0, height: 0 }}
                             className="p-3 text-sm text-muted-foreground border-t"
                         >
-                            <p className="line-clamp-3">{creation.prompt}</p>
+                            <p className="whitespace-pre-wrap">{creation.prompt}</p>
                         </motion.div>
                     )}
                 </AnimatePresence>
