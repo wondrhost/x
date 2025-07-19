@@ -1,8 +1,10 @@
+
 "use client";
 
 import { Clapperboard } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { GradientCard } from '@/components/gradient-card';
+import { Button } from './ui/button';
 
 export default function VideoGenerator() {
   return (
@@ -26,3 +28,5 @@ export default function VideoGenerator() {
     </div>
   );
 }
+
+    

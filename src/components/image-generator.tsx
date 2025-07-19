@@ -5,7 +5,7 @@ import { useState, useRef } from 'react';
 import { useForm, type SubmitHandler } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { Wand2, Download, Share2, Upload, X, LogIn } from 'lucide-react';
+import { Wand2, Download, Share2, Upload, X, Save } from 'lucide-react';
 import Image from 'next/image';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
@@ -50,9 +50,9 @@ export default function ImageGenerator() {
   const saveCreation = async (imageDataUri: string, prompt: string, style: string, resolution: string) => {
     if (!user) {
       toast({
-        variant: 'destructive',
-        title: 'Authentication Error',
-        description: 'You must be logged in to save creations.',
+        title: 'Login to Save',
+        description: 'You need to be logged in to save your creations.',
+        action: <Button onClick={() => window.location.hash = '#settings'}>Login</Button>
       });
       return;
     }
@@ -68,7 +68,7 @@ export default function ImageGenerator() {
       const downloadURL = await getDownloadURL(uploadResult.ref);
 
       // Save creation metadata to Firestore
-      const newCreation = {
+      const newCreation: Omit<Creation, 'id' | 'timestamp'> = {
         userId: user.uid,
         type: 'image' as const,
         imageUrl: downloadURL,
@@ -106,16 +106,6 @@ export default function ImageGenerator() {
   };
 
   const handleGenerate: SubmitHandler<FormData> = async (data) => {
-    if (!user) {
-       toast({
-        variant: "destructive",
-        title: "Please Log In",
-        description: "You need to be logged in to generate images.",
-        action: <Button onClick={() => window.location.hash = '#settings'}> <LogIn className="mr-2"/> Login</Button>
-      });
-      return;
-    }
-
     setIsGenerating(true);
     setGeneratedImage(null);
     const promptText = data.prompt;
@@ -130,7 +120,9 @@ export default function ImageGenerator() {
       const result = await generateImage(input);
       if (result.imageDataUri) {
         setGeneratedImage(result.imageDataUri);
-        await saveCreation(result.imageDataUri, promptText, data.style, data.resolution);
+        if (user) {
+            await saveCreation(result.imageDataUri, promptText, data.style, data.resolution);
+        }
       } else {
         throw new Error('Image generation failed to produce an image.');
       }
@@ -284,7 +276,7 @@ export default function ImageGenerator() {
                     )}
                     />
                 </div>
-                <Button type="submit" disabled={isGenerating || !user} className="w-full bg-primary hover:bg-primary/90">
+                <Button type="submit" disabled={isGenerating} className="w-full bg-primary hover:bg-primary/90">
                   <Wand2 className="mr-2 h-4 w-4" />
                   {isGenerating ? 'Generating...' : 'Generate Image'}
                 </Button>
@@ -326,6 +318,7 @@ export default function ImageGenerator() {
             <CardFooter className="flex justify-center gap-4">
               <Button variant="outline" onClick={handleDownload}><Download className="mr-2" /> Download</Button>
               <Button variant="outline" onClick={handleShare}><Share2 className="mr-2" /> Share</Button>
+              {user && <Button variant="outline" onClick={() => saveCreation(generatedImage, form.getValues('prompt'), form.getValues('style'), form.getValues('resolution'))}><Save className="mr-2" /> Save</Button>}
             </CardFooter>
           </Card>
         </GradientCard>
@@ -333,3 +326,5 @@ export default function ImageGenerator() {
     </div>
   );
 }
+
+    
