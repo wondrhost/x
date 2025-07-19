@@ -3,9 +3,10 @@
 
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
-import { ArrowRight, Sparkles, Wand2, Clapperboard, Palette } from 'lucide-react';
+import { ArrowRight, Sparkles, Wand2, Clapperboard, Palette, User } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { motion } from 'framer-motion';
+import { useAuth } from '@/contexts/auth-context';
 
 const featureVariants = {
   hidden: { opacity: 0, y: 50 },
@@ -60,7 +61,8 @@ const YoutubeIcon = (props: React.SVGProps<SVGSVGElement>) => (
 );
 
 
-export default function LandingPage() {
+function LandingPageContent() {
+  const { user } = useAuth();
   return (
     <div className="dark bg-background text-foreground min-h-screen flex flex-col font-body overflow-x-hidden">
       <header className="p-4 flex items-center justify-between border-b border-border/50 sticky top-0 bg-background/80 backdrop-blur-sm z-50">
@@ -68,9 +70,17 @@ export default function LandingPage() {
           <Sparkles className="text-primary h-6 w-6" />
           <h1 className="text-2xl font-headline font-bold text-primary">Wondr Ai</h1>
         </div>
-        <Button asChild variant="ghost">
-          <Link href="/generate">Get Started</Link>
-        </Button>
+        <div className="flex items-center gap-2">
+           <Button asChild variant="ghost">
+              <Link href="/generate">Get Started</Link>
+            </Button>
+            <Button asChild variant="default" size="sm">
+              <Link href="/account">
+                <User className="mr-2 h-4 w-4" />
+                {user ? 'My Account' : 'Login'}
+              </Link>
+            </Button>
+        </div>
       </header>
 
       <main className="flex-1">
@@ -156,4 +166,14 @@ export default function LandingPage() {
       </footer>
     </div>
   );
+}
+
+import { AuthProvider } from '@/contexts/auth-context';
+
+export default function LandingPage() {
+  return (
+    <AuthProvider>
+      <LandingPageContent />
+    </AuthProvider>
+  )
 }

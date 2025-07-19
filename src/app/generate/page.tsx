@@ -1,5 +1,10 @@
 import AppShell from '@/components/app-shell';
+import { AuthProvider } from '@/contexts/auth-context';
 
 export default function GeneratePage() {
-  return <AppShell />;
+  return (
+    <AuthProvider>
+      <AppShell />
+    </AuthProvider>
+  );
 }

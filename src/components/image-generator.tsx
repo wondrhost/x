@@ -1,10 +1,11 @@
+
 "use client";
 
 import { useState, useRef } from 'react';
 import { useForm, type SubmitHandler } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { Wand2, Download, Share2, Upload, X } from 'lucide-react';
+import { Wand2, Download, Share2, Upload, X, Coins } from 'lucide-react';
 import Image from 'next/image';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
@@ -16,9 +17,11 @@ import { useToast } from '@/hooks/use-toast';
 import { generateImage, type GenerateImageInput } from '@/ai/flows/generate-image-from-prompt';
 import type { Creation } from '@/lib/types';
 import { GradientCard } from './gradient-card';
-import { cn } from '@/lib/utils';
+import { useAuth } from '@/contexts/auth-context';
+import { useRouter } from 'next/navigation';
 
 const MAX_CREATIONS_STORED = 20;
+const IMAGE_GENERATION_COST = 1;
 
 const formSchema = z.object({
   prompt: z.string().min(10, 'Prompt must be at least 10 characters long.'),
@@ -30,12 +33,13 @@ type FormData = z.infer<typeof formSchema>;
 
 export default function ImageGenerator() {
   const { toast } = useToast();
+  const { user, userData, loading, deductCredits } = useAuth();
+  const router = useRouter();
   const [isGenerating, setIsGenerating] = useState(false);
   const [generatedImage, setGeneratedImage] = useState<string | null>(null);
   const [currentPrompt, setCurrentPrompt] = useState<string>('');
   const [uploadedImage, setUploadedImage] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
-
 
   const form = useForm<FormData>({
     resolver: zodResolver(formSchema),
@@ -94,6 +98,17 @@ export default function ImageGenerator() {
   };
 
   const handleGenerate: SubmitHandler<FormData> = async (data) => {
+    if (!user) {
+        toast({ variant: 'destructive', title: 'Not Logged In', description: 'You must be logged in to generate images.' });
+        router.push('/account');
+        return;
+    }
+    
+    if (userData && userData.credits < IMAGE_GENERATION_COST) {
+        toast({ variant: 'destructive', title: 'Insufficient Credits', description: 'You do not have enough credits to generate an image.' });
+        return;
+    }
+
     setIsGenerating(true);
     setGeneratedImage(null);
     const promptText = data.prompt;
@@ -105,6 +120,7 @@ export default function ImageGenerator() {
     };
 
     try {
+      await deductCredits(IMAGE_GENERATION_COST);
       const result = await generateImage(input);
       if (result.imageDataUri) {
         setGeneratedImage(result.imageDataUri);
@@ -162,7 +178,9 @@ export default function ImageGenerator() {
       });
     }
   };
-
+  
+  const canGenerate = !isGenerating && !loading && (!user || (userData && userData.credits >= IMAGE_GENERATION_COST));
+  
   return (
     <div className="space-y-8">
       <GradientCard>
@@ -262,10 +280,28 @@ export default function ImageGenerator() {
                     )}
                     />
                 </div>
-                <Button type="submit" disabled={isGenerating} className="w-full bg-primary hover:bg-primary/90">
+                <Button type="submit" disabled={!canGenerate} className="w-full bg-primary hover:bg-primary/90">
                   <Wand2 className="mr-2 h-4 w-4" />
-                  {isGenerating ? 'Generating...' : 'Generate Image'}
+                  {isGenerating ? 'Generating...' : (
+                    <div className="flex items-center gap-2">
+                      <span>Generate Image</span>
+                      <div className="flex items-center gap-1 rounded-full bg-primary-foreground/20 px-2 py-0.5 text-xs">
+                        <Coins className="h-3 w-3" />
+                        <span>{IMAGE_GENERATION_COST}</span>
+                      </div>
+                    </div>
+                  )}
                 </Button>
+                 {!user && !loading && (
+                    <p className="text-center text-sm text-muted-foreground">
+                        Please <Link href="/account" className="underline hover:text-primary">log in</Link> to generate images.
+                    </p>
+                )}
+                {user && userData && userData.credits < IMAGE_GENERATION_COST && (
+                    <p className="text-center text-sm text-destructive">
+                        You're out of credits!
+                    </p>
+                )}
               </form>
             </Form>
           </CardContent>
