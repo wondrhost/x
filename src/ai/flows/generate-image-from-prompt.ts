@@ -1,6 +1,6 @@
 'use server';
 /**
- * @fileOverview Generates an image from a text prompt using the Gemini API.
+ * @fileOverview Generates an image from a text prompt using the Gemini API, with an optional base image for editing.
  *
  * - generateImage - A function that handles the image generation process.
  * - GenerateImageInput - The input type for the generateImage function.
@@ -11,7 +11,13 @@ import {ai} from '@/ai/genkit';
 import {z} from 'genkit';
 
 const GenerateImageInputSchema = z.object({
-  prompt: z.string().describe('The text prompt to use for image generation.'),
+  prompt: z.string().describe('The text prompt to use for image generation or editing.'),
+  photoDataUri: z
+    .string()
+    .optional()
+    .describe(
+      "An optional base photo for editing, as a data URI that must include a MIME type and use Base64 encoding. Expected format: 'data:<mimetype>;base64,<encoded_data>'."
+    ),
 });
 export type GenerateImageInput = z.infer<typeof GenerateImageInputSchema>;
 
@@ -28,13 +34,6 @@ export async function generateImage(input: GenerateImageInput): Promise<Generate
   return generateImageFlow(input);
 }
 
-const generateImagePrompt = ai.definePrompt({
-  name: 'generateImagePrompt',
-  input: {schema: GenerateImageInputSchema},
-  output: {schema: GenerateImageOutputSchema},
-  prompt: `Generate a high-resolution image based on the following prompt: {{{prompt}}}.`,
-});
-
 const generateImageFlow = ai.defineFlow(
   {
     name: 'generateImageFlow',
@@ -44,7 +43,7 @@ const generateImageFlow = ai.defineFlow(
   async input => {
     const {media} = await ai.generate({
       model: 'googleai/gemini-2.0-flash-preview-image-generation',
-      prompt: input.prompt,
+      prompt: input.photoDataUri ? [{text: input.prompt}, {media: {url: input.photoDataUri}}] : input.prompt,
       config: {
         responseModalities: ['TEXT', 'IMAGE'],
       },

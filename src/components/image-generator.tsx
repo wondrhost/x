@@ -1,10 +1,10 @@
 "use client";
 
-import { useState } from 'react';
+import { useState, useRef } from 'react';
 import { useForm, type SubmitHandler } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { Wand2, Download, Share2 } from 'lucide-react';
+import { Wand2, Download, Share2, Upload, X } from 'lucide-react';
 import Image from 'next/image';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
@@ -16,6 +16,7 @@ import { useToast } from '@/hooks/use-toast';
 import { generateImage, type GenerateImageInput } from '@/ai/flows/generate-image-from-prompt';
 import type { Creation } from '@/lib/types';
 import { GradientCard } from './gradient-card';
+import { cn } from '@/lib/utils';
 
 const formSchema = z.object({
   prompt: z.string().min(10, 'Prompt must be at least 10 characters long.'),
@@ -30,6 +31,9 @@ export default function ImageGenerator() {
   const [isGenerating, setIsGenerating] = useState(false);
   const [generatedImage, setGeneratedImage] = useState<string | null>(null);
   const [currentPrompt, setCurrentPrompt] = useState<string>('');
+  const [uploadedImage, setUploadedImage] = useState<string | null>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
 
   const form = useForm<FormData>({
     resolver: zodResolver(formSchema),
@@ -68,6 +72,17 @@ export default function ImageGenerator() {
     }
   };
 
+  const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (file) {
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        setUploadedImage(reader.result as string);
+      };
+      reader.readAsDataURL(file);
+    }
+  };
+
   const handleGenerate: SubmitHandler<FormData> = async (data) => {
     setIsGenerating(true);
     setGeneratedImage(null);
@@ -76,6 +91,7 @@ export default function ImageGenerator() {
 
     const input: GenerateImageInput = {
       prompt: `${promptText}, style: ${data.style}, resolution: ${data.resolution}`,
+      photoDataUri: uploadedImage || undefined,
     };
 
     try {
@@ -150,14 +166,41 @@ export default function ImageGenerator() {
           <CardContent>
             <Form {...form}>
               <form onSubmit={form.handleSubmit(handleGenerate)} className="space-y-4">
+                <div className="space-y-2">
+                  <FormLabel>Your Photo (Optional)</FormLabel>
+                  {uploadedImage ? (
+                     <div className="relative group">
+                        <Image src={uploadedImage} alt="Uploaded preview" width={512} height={512} className="rounded-lg w-full aspect-square object-cover" />
+                        <Button
+                          type="button"
+                          variant="destructive"
+                          size="icon"
+                          className="absolute top-2 right-2 h-8 w-8 opacity-0 group-hover:opacity-100 transition-opacity"
+                          onClick={() => {
+                            setUploadedImage(null);
+                            if(fileInputRef.current) fileInputRef.current.value = '';
+                          }}
+                        >
+                          <X className="h-4 w-4"/>
+                        </Button>
+                      </div>
+                  ) : (
+                    <button type="button" onClick={() => fileInputRef.current?.click()} className="w-full flex flex-col items-center justify-center p-6 border-2 border-dashed rounded-lg hover:bg-muted transition-colors">
+                      <Upload className="h-8 w-8 text-muted-foreground" />
+                      <span className="mt-2 text-sm text-muted-foreground">Click to upload an image</span>
+                    </button>
+                  )}
+                  <input type="file" ref={fileInputRef} onChange={handleFileChange} accept="image/png, image/jpeg, image/webp" className="hidden"/>
+                </div>
+
                 <FormField
                   control={form.control}
                   name="prompt"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Prompt</FormLabel>
+                      <FormLabel>{uploadedImage ? 'Describe what you want to change' : 'Prompt'}</FormLabel>
                       <FormControl>
-                        <Textarea placeholder="e.g., A surrealist painting of a cat playing chess on the moon" {...field} />
+                        <Textarea placeholder={uploadedImage ? "e.g., make the sky a vibrant sunset" : "e.g., A surrealist painting of a cat playing chess"} {...field} />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
