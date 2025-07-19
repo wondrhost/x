@@ -40,6 +40,7 @@ export default function AccountPage() {
   const { user, userData, loading, signUp, signIn, signOut, updatePassword } = useAuth();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [isSigningIn, setIsSigningIn] = useState(true);
   const { toast } = useToast();
@@ -65,12 +66,17 @@ export default function AccountPage() {
   const handlePasswordChange = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newPassword || newPassword.length < 6) {
-      toast({ variant: 'destructive', title: 'Error', description: 'Password must be at least 6 characters long.' });
+      toast({ variant: 'destructive', title: 'Error', description: 'New password must be at least 6 characters long.' });
+      return;
+    }
+    if (!currentPassword) {
+      toast({ variant: 'destructive', title: 'Error', description: 'Please enter your current password.' });
       return;
     }
     try {
-      await updatePassword(newPassword);
+      await updatePassword(currentPassword, newPassword);
       toast({ title: 'Success', description: 'Password updated successfully.' });
+      setCurrentPassword('');
       setNewPassword('');
     } catch (error: any) {
       toast({ variant: 'destructive', title: 'Error', description: error.message });
@@ -93,13 +99,10 @@ export default function AccountPage() {
                 </CardHeader>
                 <CardContent className="space-y-4">
                   <div className="flex items-center justify-between p-4 bg-primary/10 rounded-lg">
-                      <span className="font-medium">Image Credits</span>
+                      <span className="font-medium">Credits</span>
                       <span className="font-bold text-2xl text-primary">{userData?.credits ?? 0}</span>
                   </div>
                 </CardContent>
-                <CardFooter>
-                  <Button onClick={signOut} className="w-full">Sign Out</Button>
-                </CardFooter>
               </Card>
             </GradientCard>
             <GradientCard>
@@ -109,6 +112,10 @@ export default function AccountPage() {
                 </CardHeader>
                 <CardContent>
                   <form onSubmit={handlePasswordChange} className="space-y-4">
+                    <div className="space-y-2">
+                      <Label htmlFor="current-password">Current Password</Label>
+                      <Input id="current-password" type="password" value={currentPassword} onChange={(e) => setCurrentPassword(e.target.value)} required />
+                    </div>
                     <div className="space-y-2">
                       <Label htmlFor="new-password">New Password</Label>
                       <Input id="new-password" type="password" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} required />
@@ -160,6 +167,7 @@ export default function AccountPage() {
                     </CardContent>
                 </Card>
             </GradientCard>
+            <Button onClick={signOut} variant="outline" className="w-full">Sign Out</Button>
           </>
         ) : (
           <GradientCard>

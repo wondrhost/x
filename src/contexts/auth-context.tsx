@@ -2,7 +2,7 @@
 'use client';
 
 import { createContext, useContext, useEffect, useState, ReactNode } from 'react';
-import { onAuthStateChanged, User, updatePassword as firebaseUpdatePassword } from 'firebase/auth';
+import { onAuthStateChanged, User, updatePassword as firebaseUpdatePassword, EmailAuthProvider, reauthenticateWithCredential } from 'firebase/auth';
 import { doc, getDoc, setDoc, onSnapshot, DocumentData, Firestore, runTransaction } from 'firebase/firestore';
 import { auth, db, signUpWithEmail, signInWithEmail, signOutUser } from '@/lib/firebase';
 import { useRouter } from 'next/navigation';
@@ -19,7 +19,7 @@ interface AuthContextType {
   signUp: typeof signUpWithEmail;
   signIn: typeof signInWithEmail;
   signOut: () => Promise<void>;
-  updatePassword: (newPassword: string) => Promise<void>;
+  updatePassword: (currentPassword: string, newPassword: string) => Promise<void>;
   deductCredits: (amount: number) => Promise<void>;
 }
 
@@ -73,9 +73,25 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     router.push('/');
   };
   
-  const updatePassword = async (newPassword: string) => {
-    if (!auth.currentUser) throw new Error("User not authenticated.");
-    await firebaseUpdatePassword(auth.currentUser, newPassword);
+  const updatePassword = async (currentPassword: string, newPassword: string) => {
+    const currentUser = auth.currentUser;
+    if (!currentUser || !currentUser.email) throw new Error("User not authenticated.");
+    
+    // Re-authenticate user before changing password for security
+    const credential = EmailAuthProvider.credential(currentUser.email, currentPassword);
+    
+    try {
+        await reauthenticateWithCredential(currentUser, credential);
+        // User re-authenticated, now we can update the password.
+        await firebaseUpdatePassword(currentUser, newPassword);
+    } catch(error: any) {
+        // An error occurred.
+        console.error("Password update error:", error);
+        if (error.code === 'auth/wrong-password') {
+            throw new Error('Incorrect current password.');
+        }
+        throw new Error('Failed to update password. Please try again.');
+    }
   }
 
   const deductCredits = async (amount: number) => {
