@@ -77,7 +77,6 @@ export default function AiChat() {
   const [input, setInput] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const { toast } = useToast();
-  const scrollAreaRef = useRef<HTMLDivElement>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
   const scrollToBottom = () => {
@@ -143,7 +142,7 @@ export default function AiChat() {
   };
 
   return (
-    <Card className="flex flex-col h-full w-full bg-background border-0 shadow-none">
+    <Card className="flex flex-col h-full w-full bg-background border-0 shadow-none rounded-none">
        <CardHeader className="p-4 border-b">
         <CardTitle className="flex items-center gap-4">
             <Sparkles className="h-6 w-6 text-primary" />
@@ -151,8 +150,8 @@ export default function AiChat() {
         </CardTitle>
       </CardHeader>
 
-      <CardContent className="flex-1 p-0">
-        <ScrollArea className="h-full" ref={scrollAreaRef}>
+      <CardContent className="flex-1 p-0 overflow-y-auto">
+        <ScrollArea className="h-full">
             <div className="space-y-6 max-w-4xl mx-auto p-4">
             {messages.map((message, index) => (
                 <div key={index} className={`flex items-start gap-4 ${message.role === 'user' ? 'justify-end' : ''}`}>

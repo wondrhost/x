@@ -101,7 +101,7 @@ export default function AppShell() {
         </header>
       )}
 
-      <main className="flex-1 overflow-y-auto">
+      <main className="flex-1 overflow-y-auto min-h-0">
         {renderContent()}
       </main>
 
