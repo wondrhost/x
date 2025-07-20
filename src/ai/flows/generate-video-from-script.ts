@@ -15,6 +15,7 @@ import type { MediaPart } from 'genkit';
 
 const GenerateVideoFromScriptInputSchema = z.object({
   script: z.string().describe('The script or scenario to generate a video from.'),
+  duration: z.number().min(5).max(8).describe('The duration of the video in seconds.'),
 });
 export type GenerateVideoFromScriptInput = z.infer<typeof GenerateVideoFromScriptInputSchema>;
 
@@ -56,7 +57,7 @@ const generateVideoFromScriptFlow = ai.defineFlow(
         model: 'googleai/veo-2.0-generate-001',
         prompt: input.script,
         config: {
-          durationSeconds: 5,
+          durationSeconds: input.duration,
           aspectRatio: '16:9',
         },
     });

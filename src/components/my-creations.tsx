@@ -35,7 +35,7 @@ const CreationCard = ({ creation, onDelete }: { creation: Creation, onDelete: (i
             const url = window.URL.createObjectURL(blob);
             const link = document.createElement('a');
             link.href = url;
-            const extension = creation.type === 'image' ? 'png' : 'png'; // Video is png placeholder
+            const extension = creation.type === 'image' ? 'png' : 'mp4';
             link.download = `wondr-ai-${creation.type}-${creation.id}.${extension}`;
             document.body.appendChild(link);
             link.click();
@@ -46,7 +46,7 @@ const CreationCard = ({ creation, onDelete }: { creation: Creation, onDelete: (i
             toast({
                 variant: "destructive",
                 title: "Download failed",
-                description: "Could not download the image. Please try again."
+                description: "Could not download the file. Please try again."
             })
         }
     };
@@ -67,14 +67,24 @@ const CreationCard = ({ creation, onDelete }: { creation: Creation, onDelete: (i
             <Card className="bg-card/80 backdrop-blur-sm h-full flex flex-col group overflow-hidden">
                 <CardContent className="p-0 relative">
                     <div className="aspect-square relative w-full">
-                        <Image
-                            src={creation.dataUrl}
-                            alt={creation.prompt || 'AI generated creation'}
-                            layout="fill"
-                            objectFit="cover"
-                            className="transition-transform duration-300 group-hover:scale-105"
-                            unoptimized
-                        />
+                        {creation.type === 'image' ? (
+                             <Image
+                                src={creation.dataUrl}
+                                alt={creation.prompt || 'AI generated image'}
+                                layout="fill"
+                                objectFit="cover"
+                                className="transition-transform duration-300 group-hover:scale-105"
+                                unoptimized
+                            />
+                        ) : (
+                            <video
+                                src={creation.dataUrl}
+                                controls
+                                loop
+                                muted
+                                className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
+                            />
+                        )}
                          <div className="absolute top-1 right-1 bg-black/50 rounded-full p-1">
                           {creation.type === 'image' ? <ImageIcon className="h-4 w-4 text-white" /> : <VideoIcon className="h-4 w-4 text-white" />}
                         </div>
