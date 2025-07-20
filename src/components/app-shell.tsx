@@ -15,6 +15,7 @@ import AiChat from './ai-chat';
 import MorePage from './more-page';
 import EmbeddedPage from './embedded-page';
 import { Button } from './ui/button';
+import WelcomePopup from './welcome-popup';
 
 type Tab = 'image' | 'video' | 'chat' | 'creations' | 'settings' | 'more' | 'shop' | 'prompts' | 'donate';
 
@@ -33,10 +34,28 @@ export default function AppShell() {
   const [activeTab, setActiveTab] = useState<Tab>('image');
   const [loading, setLoading] = useState(true);
   const router = useRouter();
+  const [showWelcome, setShowWelcome] = useState(false);
 
   useEffect(() => {
+    try {
+      const welcomeShown = localStorage.getItem('wondrAiWelcomeShown');
+      if (!welcomeShown) {
+        setShowWelcome(true);
+      }
+    } catch (error) {
+      console.error("Could not read from localStorage", error);
+    }
     setLoading(false);
   }, []);
+
+  const handleWelcomeClose = () => {
+    try {
+      localStorage.setItem('wondrAiWelcomeShown', 'true');
+    } catch (error) {
+      console.error("Could not write to localStorage", error);
+    }
+    setShowWelcome(false);
+  };
 
   const getTabFromHash = useCallback((): Tab => {
     if (typeof window === 'undefined') return 'image';
@@ -103,6 +122,7 @@ export default function AppShell() {
 
   return (
     <div className="flex flex-col h-screen bg-background">
+      <WelcomePopup isOpen={showWelcome} onClose={handleWelcomeClose} />
       {showHeader && (
         <header className="flex items-center justify-between p-4 border-b">
             <div className="flex items-center gap-2">
