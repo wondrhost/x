@@ -121,13 +121,22 @@ export default function VideoGenerator() {
       } else {
         throw new Error('Failed to get an operation ID.');
       }
-    } catch (error) {
+    } catch (error: any) {
       console.error('Video generation error:', error);
-      toast({
-        variant: 'destructive',
-        title: 'Error',
-        description: 'Failed to start video generation. This can happen due to high demand. Please try again later.',
-      });
+      const errorMessage = error.message || 'An unknown error occurred';
+      if (errorMessage.includes('429')) {
+        toast({
+          variant: 'destructive',
+          title: 'Quota Exceeded',
+          description: 'You have exceeded your API quota. Please try again later.',
+        });
+      } else {
+        toast({
+          variant: 'destructive',
+          title: 'Error',
+          description: 'Failed to start video generation. This can happen due to high demand. Please try again later.',
+        });
+      }
     } finally {
       setIsGenerating(false);
     }
