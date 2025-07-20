@@ -5,7 +5,7 @@ import { useState, useRef, useEffect, FC } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { Sparkles, User, Send, Bot, Copy, Check, Plus, MessageSquare, Trash2, PanelLeft, ShieldCheck, Paperclip, X, Mic, Volume2, LoaderCircle, MessageCircle, MicVocal } from 'lucide-react';
+import { Sparkles, User, Send, Bot, Copy, Check, Plus, MessageSquare, Trash2, PanelLeft, ShieldCheck, Paperclip, X, Mic, Volume2, LoaderCircle, MessageCircle, MicVocal, ChevronDown } from 'lucide-react';
 import { chat, type ChatInput } from '@/ai/flows/chat-flow';
 import { textToSpeech } from '@/ai/flows/text-to-speech-flow';
 import { useToast } from '@/hooks/use-toast';
@@ -28,6 +28,15 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog"
 import { Badge } from "@/components/ui/badge";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu"
 
 interface Message {
   role: 'user' | 'assistant';
@@ -42,6 +51,7 @@ interface Conversation {
 }
 
 type ChatMode = 'chat' | 'assistant';
+type ModelVersion = 'gemini-2.0-flash' | 'gemini-1.5-pro-latest';
 
 const WelcomeGate: FC<{ onAccept: () => void }> = ({ onAccept }) => {
   const [isChecked, setIsChecked] = useState(false);
@@ -224,6 +234,7 @@ export default function AiChat() {
   const [chatMode, setChatMode] = useState<ChatMode | null>(null);
   const [uploadedImage, setUploadedImage] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const [modelVersion, setModelVersion] = useState<ModelVersion>('gemini-2.0-flash');
   
   const [isListening, setIsListening] = useState(false);
   const recognitionRef = useRef<SpeechRecognition | null>(null);
@@ -461,7 +472,11 @@ export default function AiChat() {
     setIsLoading(true);
 
     try {
-      const chatInput: ChatInput = { question: input, photoDataUri: uploadedImage || undefined };
+      const chatInput: ChatInput = { 
+          question: input, 
+          photoDataUri: uploadedImage || undefined,
+          model: modelVersion
+      };
       const result = await chat(chatInput);
       
       const assistantMessage: Message = { role: 'assistant', content: result.answer };
@@ -542,6 +557,11 @@ export default function AiChat() {
     return <ModeSelectionGate onSelectMode={handleSelectMode} />;
   }
 
+  const modelDisplayNames: Record<ModelVersion, string> = {
+    'gemini-2.0-flash': 'WI 1.0 (Flash)',
+    'gemini-1.5-pro-latest': 'WI 1.5 (Pro)',
+  };
+
   return (
     <div className="flex h-full w-full bg-background">
       <audio ref={audioRef} className="hidden" />
@@ -560,11 +580,24 @@ export default function AiChat() {
                 <Button variant="ghost" size="icon" className="md:hidden" onClick={() => setIsSidebarOpen(!isSidebarOpen)}>
                     <PanelLeft className="h-5 w-5" />
                 </Button>
-                <div className="flex items-center gap-2">
-                    <Sparkles className="h-6 w-6 text-primary" />
-                    <span className="text-xl font-headline font-bold">Wondr AI</span>
-                    <Badge variant="secondary">WI 1.0</Badge>
-                </div>
+                 <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button variant="ghost" className="flex items-center gap-2 px-2">
+                       <Sparkles className="h-6 w-6 text-primary" />
+                       <span className="text-xl font-headline font-bold">Wondr AI</span>
+                       <Badge variant="secondary">{modelDisplayNames[modelVersion]}</Badge>
+                       <ChevronDown className="h-4 w-4 text-muted-foreground" />
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent className="w-60">
+                    <DropdownMenuLabel>Select a model</DropdownMenuLabel>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuRadioGroup value={modelVersion} onValueChange={(val) => setModelVersion(val as ModelVersion)}>
+                      <DropdownMenuRadioItem value="gemini-2.0-flash">WI 1.0 (Flash)</DropdownMenuRadioItem>
+                      <DropdownMenuRadioItem value="gemini-1.5-pro-latest">WI 1.5 (Pro)</DropdownMenuRadioItem>
+                    </DropdownMenuRadioGroup>
+                  </DropdownMenuContent>
+                </DropdownMenu>
             </CardTitle>
           </CardHeader>
     

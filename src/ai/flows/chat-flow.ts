@@ -19,6 +19,7 @@ const ChatInputSchema = z.object({
     .describe(
       "An optional photo to accompany the question, as a data URI that must include a MIME type and use Base64 encoding. Expected format: 'data:<mimetype>;base64,<encoded_data>'."
     ),
+  model: z.string().optional().describe('The AI model to use for the response.'),
 });
 export type ChatInput = z.infer<typeof ChatInputSchema>;
 
@@ -37,7 +38,7 @@ const chatFlow = ai.defineFlow(
     inputSchema: ChatInputSchema,
     outputSchema: ChatOutputSchema,
   },
-  async ({ question, photoDataUri }) => {
+  async ({ question, photoDataUri, model }) => {
 
     const promptText = `You are a helpful AI assistant named Wondr AI. Answer the user's question. If your answer includes a code snippet, you MUST wrap it in markdown-style triple backticks (\`\`\`). For example: \`\`\`html\n<div>Hello</div>\n\`\`\`\n\nUser Question: ${question}`;
 
@@ -46,6 +47,7 @@ const chatFlow = ai.defineFlow(
         : promptText;
 
     const { output } = await ai.generate({
+      ...(model && { model: `googleai/${model}` }),
       prompt: prompt,
       output: {
         schema: z.object({ answer: z.string() }),
