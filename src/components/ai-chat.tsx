@@ -27,6 +27,7 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog"
+import { Badge } from "@/components/ui/badge";
 
 interface Message {
   role: 'user' | 'assistant';
@@ -559,8 +560,11 @@ export default function AiChat() {
                 <Button variant="ghost" size="icon" className="md:hidden" onClick={() => setIsSidebarOpen(!isSidebarOpen)}>
                     <PanelLeft className="h-5 w-5" />
                 </Button>
-                <Sparkles className="h-6 w-6 text-primary" />
-                <span className="text-xl font-headline font-bold">Wondr AI</span>
+                <div className="flex items-center gap-2">
+                    <Sparkles className="h-6 w-6 text-primary" />
+                    <span className="text-xl font-headline font-bold">Wondr AI</span>
+                    <Badge variant="secondary">WI 1.0</Badge>
+                </div>
             </CardTitle>
           </CardHeader>
     
