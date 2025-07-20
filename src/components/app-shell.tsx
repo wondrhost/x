@@ -85,7 +85,7 @@ export default function AppShell() {
       case 'settings':
         return <div className="p-4 md:p-6"><SettingsPage /></div>;
       case 'more':
-        return <div className="p-4 md:p-6"><MorePage /></div>;
+        return <div className="p-4 md:p-6"><MorePage onNavigate={handleTabClick} /></div>;
       case 'shop':
         return <EmbeddedPage url="https://wondrkart.in" title="Shop" onBack={() => handleTabClick('more')} />;
       case 'prompts':

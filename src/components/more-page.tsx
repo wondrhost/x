@@ -1,20 +1,19 @@
 
 'use client';
 
-import Link from 'next/link';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from './ui/card';
 import { GradientCard } from './gradient-card';
 import { ShoppingBag, BrainCircuit, Heart, ChevronRight } from 'lucide-react';
-import { useRouter } from 'next/navigation';
 
-const menuItems = [
+type TabId = 'shop' | 'prompts' | 'donate';
+
+const menuItems: { id: TabId; title: string; description: string; icon: React.ElementType; color: string }[] = [
   {
     id: 'shop',
     title: 'Shop',
     description: 'Explore our merchandise',
     icon: ShoppingBag,
     color: 'text-green-500',
-    href: '/#shop'
   },
   {
     id: 'prompts',
@@ -22,7 +21,6 @@ const menuItems = [
     description: 'Get inspiration for your next creation',
     icon: BrainCircuit,
     color: 'text-blue-500',
-    href: '/#prompts'
   },
   {
     id: 'donate',
@@ -30,20 +28,14 @@ const menuItems = [
     description: 'Support our work',
     icon: Heart,
     color: 'text-pink-500',
-    href: '/#donate'
   },
 ];
 
-export default function MorePage() {
-  const router = useRouter();
+interface MorePageProps {
+  onNavigate: (tabId: TabId) => void;
+}
 
-  const handleClick = (item: typeof menuItems[0]) => {
-     if (item.href.startsWith('/#')) {
-        router.push(item.href);
-     } else {
-        window.open(item.href, '_blank');
-     }
-  };
+export default function MorePage({ onNavigate }: MorePageProps) {
 
   return (
     <div className="space-y-6">
@@ -53,7 +45,7 @@ export default function MorePage() {
           <GradientCard key={item.id}>
             <Card 
               className="bg-card/80 backdrop-blur-sm hover:bg-muted/50 cursor-pointer"
-              onClick={() => handleClick(item)}
+              onClick={() => onNavigate(item.id)}
             >
               <CardContent className="p-4 flex items-center justify-between">
                 <div className="flex items-center gap-4">
