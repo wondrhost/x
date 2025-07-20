@@ -160,7 +160,6 @@ export default function SettingsPage() {
       localStorage.removeItem('wondrAiCreations');
       localStorage.removeItem('wondrAiConversations');
       localStorage.removeItem('wondrAiChatTermsAccepted');
-      localStorage.removeItem('wondrAiChatMode');
       window.dispatchEvent(new Event('creations-updated'));
       toast({
         title: 'Application Data Cleared',
@@ -305,5 +304,3 @@ export default function SettingsPage() {
     </div>
   );
 }
-
-    

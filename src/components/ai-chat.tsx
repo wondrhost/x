@@ -237,9 +237,6 @@ export default function AiChat() {
       const accepted = localStorage.getItem('wondrAiChatTermsAccepted') === 'true';
       setTermsAccepted(accepted);
       
-      const mode = localStorage.getItem('wondrAiChatMode') as ChatMode | null;
-      setChatMode(mode);
-
       if (accepted) {
         const savedConvos = localStorage.getItem('wondrAiConversations');
         const convos: Conversation[] = savedConvos ? JSON.parse(savedConvos) : [];
@@ -403,6 +400,7 @@ export default function AiChat() {
     };
     setConversations(prev => [newConversation, ...prev]);
     setActiveConversationId(newId);
+    setChatMode(null); // Reset chat mode for new conversation
   };
   
   const deleteConversation = (id: string) => {
@@ -530,24 +528,16 @@ export default function AiChat() {
   };
 
   const handleSelectMode = (mode: ChatMode) => {
-    try {
-      localStorage.setItem('wondrAiChatMode', mode);
-      setChatMode(mode);
-    } catch (error) {
-      console.error("Failed to save chat mode:", error);
-      toast({
-        variant: 'destructive',
-        title: 'Error',
-        description: 'Could not save your mode preference. Please try again.',
-      });
-    }
+    setChatMode(mode);
   };
 
   if (!termsAccepted) {
     return <WelcomeGate onAccept={handleAcceptTerms} />;
   }
+  
+  const currentConvoIsEmpty = activeConversation?.messages.length === 0;
 
-  if (!chatMode) {
+  if (!chatMode && currentConvoIsEmpty) {
     return <ModeSelectionGate onSelectMode={handleSelectMode} />;
   }
 
@@ -692,5 +682,3 @@ export default function AiChat() {
     </div>
   );
 }
-
-    
