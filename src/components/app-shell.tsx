@@ -16,7 +16,7 @@ import MorePage from './more-page';
 import EmbeddedPage from './embedded-page';
 import { Button } from './ui/button';
 
-type Tab = 'image' | 'video' | 'chat' | 'creations' | 'settings' | 'more' | 'shop' | 'prompts';
+type Tab = 'image' | 'video' | 'chat' | 'creations' | 'settings' | 'more' | 'shop' | 'prompts' | 'donate';
 
 const tabs = [
   { id: 'image', label: 'Image', icon: Image },
@@ -41,7 +41,7 @@ export default function AppShell() {
   const getTabFromHash = useCallback((): Tab => {
     if (typeof window === 'undefined') return 'image';
     const hash = window.location.hash.substring(1);
-    const allTabs: Tab[] = ['image', 'video', 'chat', 'creations', 'settings', 'more', 'shop', 'prompts'];
+    const allTabs: Tab[] = ['image', 'video', 'chat', 'creations', 'settings', 'more', 'shop', 'prompts', 'donate'];
     const isValidTab = allTabs.some(t => t === hash);
     return isValidTab ? (hash as Tab) : 'image';
   }, []);
@@ -90,14 +90,16 @@ export default function AppShell() {
         return <EmbeddedPage url="https://wondrkart.in" title="Shop" onBack={() => handleTabClick('more')} />;
       case 'prompts':
         return <EmbeddedPage url="https://prompt.wondrhost.xyz" title="AI Prompts" onBack={() => handleTabClick('more')} />;
+      case 'donate':
+        return <EmbeddedPage url="https://razorpay.me/@wondrkart" title="Donate" onBack={() => handleTabClick('more')} />;
       default:
         return <div className="p-4 md:p-6"><ImageGenerator /></div>;
     }
   };
 
   const isMainView = mainTabs.some(tab => tab.id === activeTab);
-  const showHeader = activeTab !== 'chat' && !['shop', 'prompts'].includes(activeTab);
-  const showNav = !['shop', 'prompts'].includes(activeTab);
+  const showHeader = activeTab !== 'chat' && !['shop', 'prompts', 'donate'].includes(activeTab);
+  const showNav = !['shop', 'prompts', 'donate'].includes(activeTab);
 
   return (
     <div className="flex flex-col h-screen bg-background">

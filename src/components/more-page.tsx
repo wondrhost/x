@@ -30,8 +30,7 @@ const menuItems = [
     description: 'Support our work',
     icon: Heart,
     color: 'text-pink-500',
-    href: 'https://razorpay.me/@wondrkart',
-    isExternal: true
+    href: '/#donate'
   },
 ];
 
@@ -39,10 +38,10 @@ export default function MorePage() {
   const router = useRouter();
 
   const handleClick = (item: typeof menuItems[0]) => {
-     if (item.isExternal) {
-        window.open(item.href, '_blank');
-     } else {
+     if (item.href.startsWith('/#')) {
         router.push(item.href);
+     } else {
+        window.open(item.href, '_blank');
      }
   };
 

@@ -1,9 +1,8 @@
 
 'use client';
 
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeft, LoaderCircle } from 'lucide-react';
 import { Button } from './ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from './ui/card';
 import { Skeleton } from './ui/skeleton';
 import { useState } from 'react';
 
@@ -27,8 +26,9 @@ export default function EmbeddedPage({ url, title, onBack }: EmbeddedPageProps) 
       </header>
       <div className="flex-1 relative">
         {isLoading && (
-            <div className="absolute inset-0 flex items-center justify-center">
-                 <Skeleton className="w-full h-full" />
+            <div className="absolute inset-0 flex flex-col items-center justify-center bg-background space-y-4">
+                 <LoaderCircle className="h-8 w-8 animate-spin text-primary" />
+                 <p className="text-muted-foreground">Loading {title}...</p>
             </div>
         )}
         <iframe
