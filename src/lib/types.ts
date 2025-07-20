@@ -1,11 +1,10 @@
+
 export interface Creation {
   id: string;
-  userId: string;
   type: 'image' | 'video';
-  imageUrl: string;
-  storagePath: string;
+  dataUrl: string;
   prompt: string;
-  timestamp: any; // Firestore timestamp
+  timestamp: string; // ISO 8601 date string
   style?: string;
   resolution?: string;
 }

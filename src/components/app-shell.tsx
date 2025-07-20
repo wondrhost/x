@@ -8,7 +8,6 @@ import ImageGenerator from '@/components/image-generator';
 import VideoGenerator from '@/components/video-generator';
 import MyCreations from '@/components/my-creations';
 import { cn } from '@/lib/utils';
-import { useAuth } from '@/contexts/auth-context';
 import SettingsPage from './settings-page';
 import { useRouter } from 'next/navigation';
 import { Skeleton } from './ui/skeleton';
@@ -27,8 +26,12 @@ const chatTab = { id: 'chat', label: 'Chat', icon: Sparkles };
 
 export default function AppShell() {
   const [activeTab, setActiveTab] = useState<Tab>('image');
-  const { loading } = useAuth();
+  const [loading, setLoading] = useState(true);
   const router = useRouter();
+
+  useEffect(() => {
+    setLoading(false);
+  }, []);
 
   const getTabFromHash = useCallback((): Tab => {
     if (typeof window === 'undefined') return 'image';

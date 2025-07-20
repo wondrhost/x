@@ -1,11 +1,11 @@
 
 "use client";
 
-import { useState, useRef } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import { useForm, type SubmitHandler } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { Wand2, Download, Share2, Upload, X, Save } from 'lucide-react';
+import { Wand2, Download, Share2, Upload, X } from 'lucide-react';
 import Image from 'next/image';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
@@ -16,10 +16,8 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { useToast } from '@/hooks/use-toast';
 import { generateImage, type GenerateImageInput } from '@/ai/flows/generate-image-from-prompt';
 import type { Creation } from '@/lib/types';
-import { GradientCard } from './gradient-card';
-import { useAuth } from '@/contexts/auth-context';
-import { addCreation, storage, ref, uploadString, getDownloadURL } from '@/lib/firebase';
 import { v4 as uuidv4 } from 'uuid';
+import { GradientCard } from './gradient-card';
 
 const formSchema = z.object({
   prompt: z.string().min(10, 'Prompt must be at least 10 characters long.'),
@@ -36,7 +34,18 @@ export default function ImageGenerator() {
   const [currentPrompt, setCurrentPrompt] = useState<string>('');
   const [uploadedImage, setUploadedImage] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const { user } = useAuth();
+  const [isAutoSaveEnabled, setIsAutoSaveEnabled] = useState(true);
+
+  useEffect(() => {
+    try {
+      const savedState = localStorage.getItem('wondrAiAutoSave');
+      if (savedState !== null) {
+        setIsAutoSaveEnabled(JSON.parse(savedState));
+      }
+    } catch(e) {
+      console.error("Could not read auto-save setting from local storage", e);
+    }
+  }, []);
 
   const form = useForm<FormData>({
     resolver: zodResolver(formSchema),
@@ -47,50 +56,59 @@ export default function ImageGenerator() {
     },
   });
 
-  const saveCreation = async (imageDataUri: string, prompt: string, style: string, resolution: string) => {
-    if (!user) {
-      toast({
-        title: 'Login to Save',
-        description: 'You need to be logged in to save your creations.',
-        action: <Button onClick={() => window.location.hash = '#settings'}>Login</Button>
-      });
-      return;
-    }
+  const saveCreation = (imageDataUri: string, prompt: string, style: string, resolution: string) => {
     if (!imageDataUri || !prompt) return;
 
+    const newCreation: Creation = {
+      id: uuidv4(),
+      type: 'image' as const,
+      dataUrl: imageDataUri,
+      prompt,
+      style,
+      resolution,
+      timestamp: new Date().toISOString(),
+    };
+
     try {
-      const creationId = uuidv4();
-      const storagePath = `creations/${user.uid}/${creationId}.png`;
-      const storageRef = ref(storage, storagePath);
-
-      // Upload image to Firebase Storage
-      const uploadResult = await uploadString(storageRef, imageDataUri, 'data_url');
-      const downloadURL = await getDownloadURL(uploadResult.ref);
-
-      // Save creation metadata to Firestore
-      const newCreation: Omit<Creation, 'id' | 'timestamp'> = {
-        userId: user.uid,
-        type: 'image' as const,
-        imageUrl: downloadURL,
-        storagePath: storagePath,
-        prompt,
-        style,
-        resolution,
-      };
-
-      await addCreation(newCreation);
-      
+      const existingCreations = localStorage.getItem('wondrAiCreations');
+      const creations: Creation[] = existingCreations ? JSON.parse(existingCreations) : [];
+      creations.unshift(newCreation);
+      localStorage.setItem('wondrAiCreations', JSON.stringify(creations));
+      window.dispatchEvent(new Event('creations-updated'));
       toast({
-        title: 'Saved!',
-        description: 'Image automatically saved to My Creations.',
+          title: 'Saved!',
+          description: 'Image automatically saved to My Creations.',
       });
-    } catch (error) {
-      console.error('Failed to save creation:', error);
-      toast({
-        variant: 'destructive',
-        title: 'Error saving creation',
-        description: 'Could not save to My Creations. Please try again.',
-      });
+    } catch (error: any) {
+        console.error('Failed to save creation:', error);
+        if (error.name === 'QuotaExceededError') {
+             try {
+                const creations = JSON.parse(localStorage.getItem('wondrAiCreations') || '[]');
+                if (creations.length > 0) {
+                    creations.pop(); // Remove the oldest
+                    creations.unshift(newCreation); // Add the newest
+                    localStorage.setItem('wondrAiCreations', JSON.stringify(creations));
+                    window.dispatchEvent(new Event('creations-updated'));
+                    toast({
+                        variant: 'destructive',
+                        title: 'Storage Full',
+                        description: 'Removed the oldest creation to save the new one.',
+                    });
+                }
+             } catch(e) {
+                toast({
+                    variant: 'destructive',
+                    title: 'Error saving creation',
+                    description: 'Your browser storage is full.',
+                });
+             }
+        } else {
+             toast({
+                variant: 'destructive',
+                title: 'Error saving creation',
+                description: 'Could not save to My Creations.',
+            });
+        }
     }
   };
 
@@ -120,8 +138,8 @@ export default function ImageGenerator() {
       const result = await generateImage(input);
       if (result.imageDataUri) {
         setGeneratedImage(result.imageDataUri);
-        if (user) { // Only save if user is logged in
-            await saveCreation(result.imageDataUri, promptText, data.style, data.resolution);
+        if (isAutoSaveEnabled) {
+          saveCreation(result.imageDataUri, promptText, data.style, data.resolution);
         }
       } else {
         throw new Error('Image generation failed to produce an image.');
@@ -318,7 +336,6 @@ export default function ImageGenerator() {
             <CardFooter className="flex justify-center gap-4">
               <Button variant="outline" onClick={handleDownload}><Download className="mr-2" /> Download</Button>
               <Button variant="outline" onClick={handleShare}><Share2 className="mr-2" /> Share</Button>
-              {!user && <Button variant="outline" onClick={() => saveCreation(generatedImage, form.getValues('prompt'), form.getValues('style'), form.getValues('resolution'))}><Save className="mr-2" /> Save to Creations</Button>}
             </CardFooter>
           </Card>
         </GradientCard>
@@ -326,7 +343,3 @@ export default function ImageGenerator() {
     </div>
   );
 }
-
-    
-
-    

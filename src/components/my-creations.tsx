@@ -1,11 +1,11 @@
 
 "use client";
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useCallback } from 'react';
 import Image from 'next/image';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardFooter } from '@/components/ui/card';
-import { Trash2, Download, Image as ImageIcon, Video as VideoIcon, Copy, Check, Eye, LogIn, Sparkles } from 'lucide-react';
+import { Trash2, Download, Image as ImageIcon, Video as VideoIcon, Copy, Check, Eye, Sparkles } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import type { Creation } from '@/lib/types';
 import { GradientCard } from '@/components/gradient-card';
@@ -21,18 +21,16 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { AnimatePresence, motion } from 'framer-motion';
-import { useAuth } from '@/contexts/auth-context';
-import { getCreations, deleteCreation } from '@/lib/firebase';
 import { Skeleton } from './ui/skeleton';
 
-const CreationCard = ({ creation, onDelete }: { creation: Creation, onDelete: (id: string, storagePath: string) => void }) => {
+const CreationCard = ({ creation, onDelete }: { creation: Creation, onDelete: (id: string) => void }) => {
     const { toast } = useToast();
     const [isPromptVisible, setIsPromptVisible] = useState(false);
     const [copiedId, setCopiedId] = useState<string | null>(null);
 
     const handleDownload = async () => {
         try {
-            const response = await fetch(creation.imageUrl);
+            const response = await fetch(creation.dataUrl);
             const blob = await response.blob();
             const url = window.URL.createObjectURL(blob);
             const link = document.createElement('a');
@@ -70,7 +68,7 @@ const CreationCard = ({ creation, onDelete }: { creation: Creation, onDelete: (i
                 <CardContent className="p-0 relative">
                     <div className="aspect-square relative w-full">
                         <Image
-                            src={creation.imageUrl}
+                            src={creation.dataUrl}
                             alt={creation.prompt || 'AI generated creation'}
                             layout="fill"
                             objectFit="cover"
@@ -121,12 +119,12 @@ const CreationCard = ({ creation, onDelete }: { creation: Creation, onDelete: (i
                                 <AlertDialogHeader>
                                 <AlertDialogTitle>Are you sure?</AlertDialogTitle>
                                 <AlertDialogDescription>
-                                    This action cannot be undone. This will permanently delete this creation from cloud storage.
+                                    This action cannot be undone. This will permanently delete this creation from your browser.
                                 </AlertDialogDescription>
                                 </AlertDialogHeader>
                                 <AlertDialogFooter>
                                 <AlertDialogCancel>Cancel</AlertDialogCancel>
-                                <AlertDialogAction onClick={() => onDelete(creation.id, creation.storagePath)} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">Yes, delete it</AlertDialogAction>
+                                <AlertDialogAction onClick={() => onDelete(creation.id)} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">Yes, delete it</AlertDialogAction>
                                 </AlertDialogFooter>
                             </AlertDialogContent>
                         </AlertDialog>
@@ -137,13 +135,15 @@ const CreationCard = ({ creation, onDelete }: { creation: Creation, onDelete: (i
     );
 };
 
-const CreationsGrid = ({ creations, onDelete, isLoading, emptyState }: { creations: Creation[], onDelete: (id: string, storagePath: string) => void, isLoading: boolean, emptyState: React.ReactNode }) => {
-    if (isLoading) {
-        return <CreationsSkeleton />;
-    }
-
+const CreationsGrid = ({ creations, onDelete }: { creations: Creation[], onDelete: (id: string) => void }) => {
     if (creations.length === 0) {
-        return <>{emptyState}</>;
+        return (
+             <div className="text-center text-muted-foreground py-10">
+                  <Sparkles className="mx-auto h-12 w-12 text-muted-foreground/50"/>
+                  <p className="mt-4 font-bold">You haven't generated anything yet.</p>
+                  <p>Go to the Image or Video tab to start creating!</p>
+              </div>
+        );
     }
 
     return (
@@ -181,33 +181,44 @@ const CreationsSkeleton = () => (
 export default function MyCreations() {
   const { toast } = useToast();
   const [creations, setCreations] = useState<Creation[]>([]);
-  const { user, loading: authLoading } = useAuth();
   const [loadingCreations, setLoadingCreations] = useState(true);
 
-  useEffect(() => {
+  const loadCreations = useCallback(() => {
     setLoadingCreations(true);
-    let unsubscribe: () => void;
-    if (user) {
-        unsubscribe = getCreations(user.uid, (fetchedCreations) => {
-            setCreations(fetchedCreations);
-            setLoadingCreations(false);
-        });
-    } else {
+    try {
+        const storedCreations = localStorage.getItem('wondrAiCreations');
+        const parsedCreations = storedCreations ? JSON.parse(storedCreations) : [];
+        setCreations(parsedCreations);
+    } catch (error) {
+        console.error("Failed to load creations:", error);
         setCreations([]);
+        toast({
+            variant: "destructive",
+            title: "Error loading creations",
+            description: "Could not load your saved creations.",
+        })
+    } finally {
         setLoadingCreations(false);
     }
+  }, [toast]);
 
+  useEffect(() => {
+    loadCreations();
+    window.addEventListener('creations-updated', loadCreations);
     return () => {
-        if(unsubscribe) unsubscribe();
-    }
-  }, [user]);
+      window.removeEventListener('creations-updated', loadCreations);
+    };
+  }, [loadCreations]);
 
-  const handleDelete = async (id: string, storagePath: string) => {
+
+  const handleDelete = (id: string) => {
     try {
-        await deleteCreation(id, storagePath);
+        const updatedCreations = creations.filter(c => c.id !== id);
+        localStorage.setItem('wondrAiCreations', JSON.stringify(updatedCreations));
+        setCreations(updatedCreations);
         toast({
           title: 'Deleted',
-          description: 'The creation has been removed from the cloud.',
+          description: 'The creation has been removed.',
         });
     } catch(error) {
         console.error("Error deleting creation:", error);
@@ -218,42 +229,18 @@ export default function MyCreations() {
         })
     }
   };
-  
-  if (authLoading) {
-    return <CreationsSkeleton />;
-  }
-
-  if (!user) {
-    return (
-      <div className="text-center text-muted-foreground py-10 flex flex-col items-center gap-4">
-          <LogIn className="mx-auto h-12 w-12 text-muted-foreground/50"/>
-          <p className="font-bold text-lg">Login to View Your Creations</p>
-          <p>Your personal creations will be stored safely here.</p>
-          <Button onClick={() => window.location.hash = '#settings'}>Go to Login</Button>
-      </div>
-    );
-  }
 
   return (
     <div className="space-y-6">
       <h2 className="text-2xl font-headline font-bold text-center">
         My Creations
       </h2>
-
-      <CreationsGrid 
-          creations={creations}
-          onDelete={handleDelete}
-          isLoading={loadingCreations}
-          emptyState={(
-              <div className="text-center text-muted-foreground py-10">
-                  <Sparkles className="mx-auto h-12 w-12 text-muted-foreground/50"/>
-                  <p className="mt-4 font-bold">You haven't generated anything yet.</p>
-                  <p>Go to the Image or Video tab to start creating!</p>
-              </div>
-          )}
-      />
+      
+      {loadingCreations ? (
+        <CreationsSkeleton />
+      ) : (
+        <CreationsGrid creations={creations} onDelete={handleDelete} />
+      )}
     </div>
   );
 }
-
-    

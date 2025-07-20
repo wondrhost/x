@@ -3,7 +3,6 @@
 
 import * as React from 'react';
 import {
-  User,
   Palette,
   Info,
   ChevronRight,
@@ -12,7 +11,6 @@ import {
   Save,
   DatabaseZap,
   Trash2,
-  LogIn
 } from 'lucide-react';
 import {
   Accordion,
@@ -22,7 +20,7 @@ import {
 } from '@/components/ui/accordion';
 import { Button } from './ui/button';
 import Link from 'next/link';
-import { Card, CardContent, CardHeader, CardTitle } from './ui/card';
+import { Card, CardContent } from './ui/card';
 import { GradientCard } from './gradient-card';
 import { Switch } from './ui/switch';
 import { useToast } from '@/hooks/use-toast';
@@ -37,9 +35,6 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
-import { useAuth } from '@/contexts/auth-context';
-import { deleteAllUserCreations } from '@/lib/firebase';
-import AccountPage from './account-page';
 
 const InstagramIcon = (props: React.SVGProps<SVGSVGElement>) => (
   <svg
@@ -138,22 +133,34 @@ const LinkRow = ({
 
 export default function SettingsPage() {
   const { toast } = useToast();
-  const { user } = useAuth();
+  const [isAutoSaveEnabled, setIsAutoSaveEnabled] = React.useState(true);
 
-  const handleClearCreations = async () => {
-    if(!user) {
-         toast({
-            variant: 'destructive',
-            title: 'Error',
-            description: 'You must be logged in to clear creations.',
-          });
-          return;
-    }
+  React.useEffect(() => {
     try {
-      await deleteAllUserCreations(user.uid);
+      const savedState = localStorage.getItem('wondrAiAutoSave');
+      if (savedState !== null) {
+        setIsAutoSaveEnabled(JSON.parse(savedState));
+      }
+    } catch(e) {
+      console.error("Could not read auto-save settings from localStorage", e);
+    }
+  }, []);
+
+  const handleAutoSaveChange = (checked: boolean) => {
+    setIsAutoSaveEnabled(checked);
+    localStorage.setItem('wondrAiAutoSave', JSON.stringify(checked));
+    toast({
+        title: `Auto-save ${checked ? 'Enabled' : 'Disabled'}`,
+    });
+  };
+
+  const handleClearCreations = () => {
+    try {
+      localStorage.removeItem('wondrAiCreations');
+      window.dispatchEvent(new Event('creations-updated'));
       toast({
         title: 'Creations Cleared',
-        description: 'All your saved creations have been deleted from the cloud.',
+        description: 'All your saved creations have been deleted.',
       });
     } catch (error) {
       console.error('Failed to clear creations:', error);
@@ -167,8 +174,8 @@ export default function SettingsPage() {
 
   return (
     <div className="space-y-6">
-       <AccountPage />
-
+      <h2 className="text-2xl font-headline font-bold text-center">Settings</h2>
+      
       <GradientCard>
         <Card className="bg-card/80 backdrop-blur-sm p-0">
           <CardContent className="p-0">
@@ -183,7 +190,7 @@ export default function SettingsPage() {
                 <AccordionContent className="px-0 pb-0">
                   <div className="divide-y divide-border">
                     <SettingRow icon={Save} title="Auto-save Creations">
-                      <Switch defaultChecked disabled={!user}/>
+                      <Switch checked={isAutoSaveEnabled} onCheckedChange={handleAutoSaveChange}/>
                     </SettingRow>
                   </div>
                 </AccordionContent>
@@ -199,11 +206,11 @@ export default function SettingsPage() {
                   <div className="flex items-center justify-between">
                     <div>
                       <p className="font-medium">Clear All Creations</p>
-                      <p className="text-sm text-muted-foreground">Permanently delete all saved images and videos from the cloud.</p>
+                      <p className="text-sm text-muted-foreground">Permanently delete all saved images and videos.</p>
                     </div>
                     <AlertDialog>
                       <AlertDialogTrigger asChild>
-                        <Button variant="destructive" size="sm" disabled={!user}>
+                        <Button variant="destructive" size="sm">
                           <Trash2 className="mr-2 h-4 w-4" /> Clear
                         </Button>
                       </AlertDialogTrigger>
@@ -211,7 +218,7 @@ export default function SettingsPage() {
                         <AlertDialogHeader>
                           <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
                           <AlertDialogDescription>
-                            This action cannot be undone. This will permanently delete all of your creations from cloud storage.
+                            This action cannot be undone. This will permanently delete all of your creations from your browser's storage.
                           </AlertDialogDescription>
                         </AlertDialogHeader>
                         <AlertDialogFooter>
