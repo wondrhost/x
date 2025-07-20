@@ -14,6 +14,7 @@ import { Skeleton } from './ui/skeleton';
 import AiChat from './ai-chat';
 import MorePage from './more-page';
 import EmbeddedPage from './embedded-page';
+import { Button } from './ui/button';
 
 type Tab = 'image' | 'video' | 'chat' | 'creations' | 'settings' | 'more' | 'shop' | 'prompts';
 
