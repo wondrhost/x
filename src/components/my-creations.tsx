@@ -5,7 +5,7 @@ import { useEffect, useState, useCallback } from 'react';
 import Image from 'next/image';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardFooter } from '@/components/ui/card';
-import { Trash2, Download, Image as ImageIcon, Video as VideoIcon, Copy, Check, Eye, Sparkles } from 'lucide-react';
+import { Trash2, Download, Image as ImageIcon, Video as VideoIcon, Copy, Check, Eye, Sparkles, LoaderCircle } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import type { Creation } from '@/lib/types';
 import { GradientCard } from '@/components/gradient-card';
@@ -22,13 +22,19 @@ import {
 } from "@/components/ui/alert-dialog";
 import { AnimatePresence, motion } from 'framer-motion';
 import { Skeleton } from './ui/skeleton';
+import { checkVideoGenerationStatus } from '@/ai/flows/video-generation-flows';
 
-const CreationCard = ({ creation, onDelete }: { creation: Creation, onDelete: (id: string) => void }) => {
+const POLLING_INTERVAL = 5000; // 5 seconds
+
+const CreationCard = ({ creation, onDelete, onUpdate }: { creation: Creation, onDelete: (id: string) => void, onUpdate: (id: string, newCreation: Partial<Creation>) => void }) => {
     const { toast } = useToast();
     const [isPromptVisible, setIsPromptVisible] = useState(false);
     const [copiedId, setCopiedId] = useState<string | null>(null);
 
+    const isProcessing = creation.status === 'processing';
+
     const handleDownload = async () => {
+        if (!creation.dataUrl) return;
         try {
             const response = await fetch(creation.dataUrl);
             const blob = await response.blob();
@@ -62,6 +68,24 @@ const CreationCard = ({ creation, onDelete }: { creation: Creation, onDelete: (i
         setTimeout(() => setCopiedId(null), 2000);
     };
 
+    if (isProcessing) {
+        return (
+            <GradientCard>
+                <Card className="bg-card/80 backdrop-blur-sm h-full flex flex-col group overflow-hidden">
+                    <CardContent className="p-0 relative">
+                        <div className="aspect-square relative w-full flex flex-col items-center justify-center bg-muted/50">
+                            <LoaderCircle className="h-8 w-8 animate-spin text-primary" />
+                            <p className="mt-2 text-sm text-muted-foreground">Generating...</p>
+                        </div>
+                    </CardContent>
+                    <CardFooter className="p-2 mt-auto border-t">
+                        <p className="text-xs text-muted-foreground truncate px-2">{creation.prompt}</p>
+                    </CardFooter>
+                </Card>
+            </GradientCard>
+        )
+    }
+
     return (
         <GradientCard>
             <Card className="bg-card/80 backdrop-blur-sm h-full flex flex-col group overflow-hidden">
@@ -69,7 +93,7 @@ const CreationCard = ({ creation, onDelete }: { creation: Creation, onDelete: (i
                     <div className="aspect-square relative w-full">
                         {creation.type === 'image' ? (
                              <Image
-                                src={creation.dataUrl}
+                                src={creation.dataUrl || ''}
                                 alt={creation.prompt || 'AI generated image'}
                                 layout="fill"
                                 objectFit="cover"
@@ -145,7 +169,7 @@ const CreationCard = ({ creation, onDelete }: { creation: Creation, onDelete: (i
     );
 };
 
-const CreationsGrid = ({ creations, onDelete }: { creations: Creation[], onDelete: (id: string) => void }) => {
+const CreationsGrid = ({ creations, onDelete, onUpdate }: { creations: Creation[], onDelete: (id: string) => void, onUpdate: (id: string, newCreation: Partial<Creation>) => void }) => {
     if (creations.length === 0) {
         return (
              <div className="text-center text-muted-foreground py-10">
@@ -159,7 +183,7 @@ const CreationsGrid = ({ creations, onDelete }: { creations: Creation[], onDelet
     return (
         <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
             {creations.map((creation) => (
-                <CreationCard key={creation.id} creation={creation} onDelete={onDelete} />
+                <CreationCard key={creation.id} creation={creation} onDelete={onDelete} onUpdate={onUpdate} />
             ))}
         </div>
     );
@@ -193,11 +217,24 @@ export default function MyCreations() {
   const [creations, setCreations] = useState<Creation[]>([]);
   const [loadingCreations, setLoadingCreations] = useState(true);
 
+  const updateCreation = (id: string, newCreation: Partial<Creation>) => {
+    try {
+        const existingCreations = localStorage.getItem('wondrAiCreations');
+        let creations: Creation[] = existingCreations ? JSON.parse(existingCreations) : [];
+        creations = creations.map(c => c.id === id ? { ...c, ...newCreation } : c);
+        localStorage.setItem('wondrAiCreations', JSON.stringify(creations));
+        setCreations(creations); // Update state to re-render
+    } catch (error) {
+        console.error("Failed to update creation:", error);
+    }
+  }
+
+
   const loadCreations = useCallback(() => {
     setLoadingCreations(true);
     try {
         const storedCreations = localStorage.getItem('wondrAiCreations');
-        const parsedCreations = storedCreations ? JSON.parse(storedCreations) : [];
+        const parsedCreations: Creation[] = storedCreations ? JSON.parse(storedCreations) : [];
         setCreations(parsedCreations);
     } catch (error) {
         console.error("Failed to load creations:", error);
@@ -219,6 +256,35 @@ export default function MyCreations() {
       window.removeEventListener('creations-updated', loadCreations);
     };
   }, [loadCreations]);
+
+  // Polling effect for processing videos
+  useEffect(() => {
+    const processingVideos = creations.filter(c => c.status === 'processing' && c.operationId);
+    if (processingVideos.length === 0) return;
+
+    const intervalId = setInterval(async () => {
+        for (const video of processingVideos) {
+            if (!video.operationId) continue;
+            try {
+                const result = await checkVideoGenerationStatus(video.operationId);
+                if (result.done) {
+                    if (result.videoDataUri) {
+                        updateCreation(video.id, { status: 'completed', dataUrl: result.videoDataUri });
+                        toast({ title: 'Video Ready!', description: `Your video "${video.prompt?.substring(0, 20)}..." is complete.` });
+                    } else {
+                        updateCreation(video.id, { status: 'failed' });
+                        toast({ variant: 'destructive', title: 'Video Failed', description: `Generation failed: ${result.error}` });
+                    }
+                }
+            } catch (error) {
+                console.error(`Failed to check status for op ${video.operationId}`, error);
+                updateCreation(video.id, { status: 'failed' });
+            }
+        }
+    }, POLLING_INTERVAL);
+
+    return () => clearInterval(intervalId);
+  }, [creations, toast]);
 
 
   const handleDelete = (id: string) => {
@@ -249,7 +315,7 @@ export default function MyCreations() {
       {loadingCreations ? (
         <CreationsSkeleton />
       ) : (
-        <CreationsGrid creations={creations} onDelete={handleDelete} />
+        <CreationsGrid creations={creations} onDelete={handleDelete} onUpdate={updateCreation} />
       )}
     </div>
   );
