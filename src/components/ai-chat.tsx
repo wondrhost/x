@@ -202,6 +202,7 @@ export default function AiChat() {
 
   const [playingAudioId, setPlayingAudioId] = useState<string | null>(null);
   const [generatingAudioId, setGeneratingAudioId] = useState<string | null>(null);
+  const [isSpeaking, setIsSpeaking] = useState(false);
   const audioRef = useRef<HTMLAudioElement | null>(null);
 
   useEffect(() => {
@@ -297,6 +298,29 @@ export default function AiChat() {
     }
   };
 
+  const playAiResponse = async (text: string) => {
+    // Don't play if the response is just code.
+    if (text.trim().startsWith('```')) {
+        return;
+    }
+    setIsSpeaking(true);
+    try {
+      const { audioDataUri } = await textToSpeech(text);
+      if (audioRef.current) {
+        audioRef.current.src = audioDataUri;
+        audioRef.current.play();
+        audioRef.current.onended = () => setIsSpeaking(false);
+      }
+    } catch (error) {
+      console.error('TTS error:', error);
+      toast({
+        variant: 'destructive',
+        title: 'Error',
+        description: 'Failed to generate audio for AI response.',
+      });
+      setIsSpeaking(false);
+    }
+  };
 
   const activeConversation = conversations.find(c => c.id === activeConversationId);
   const messages = activeConversation?.messages || [];
@@ -383,7 +407,7 @@ export default function AiChat() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if ((!input.trim() && !uploadedImage) || isLoading || !activeConversationId) return;
+    if ((!input.trim() && !uploadedImage) || isLoading || isSpeaking || !activeConversationId) return;
 
     const userMessage: Message = { role: 'user', content: input, image: uploadedImage || undefined };
     
@@ -417,6 +441,8 @@ export default function AiChat() {
          }
          return convo;
        }));
+       
+       playAiResponse(result.answer);
 
     } catch (error) {
       console.error('Chat error:', error);
@@ -590,22 +616,22 @@ export default function AiChat() {
             )}
             <form onSubmit={handleSubmit} className="flex items-center gap-2 max-w-4xl mx-auto">
               <input type="file" ref={fileInputRef} onChange={handleFileChange} accept="image/*" className="hidden" />
-              <Button type="button" size="icon" variant="ghost" onClick={() => fileInputRef.current?.click()} disabled={isLoading}>
+              <Button type="button" size="icon" variant="ghost" onClick={() => fileInputRef.current?.click()} disabled={isLoading || isSpeaking}>
                   <Paperclip className="h-4 w-4" />
                   <span className="sr-only">Attach image</span>
               </Button>
               <Input
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
-                placeholder="Ask anything..."
+                placeholder={isSpeaking ? 'AI is speaking...' : 'Ask anything...'}
                 autoComplete="off"
-                disabled={isLoading || !activeConversationId}
+                disabled={isLoading || !activeConversationId || isSpeaking}
               />
-               <Button type="button" size="icon" variant={isListening ? 'destructive' : 'ghost'} onClick={handleToggleListening} disabled={isLoading}>
+               <Button type="button" size="icon" variant={isListening ? 'destructive' : 'ghost'} onClick={handleToggleListening} disabled={isLoading || isSpeaking}>
                   <Mic className="h-4 w-4" />
                   <span className="sr-only">Use microphone</span>
               </Button>
-              <Button type="submit" size="icon" disabled={isLoading || (!input.trim() && !uploadedImage) || !activeConversationId}>
+              <Button type="submit" size="icon" disabled={isLoading || isSpeaking || (!input.trim() && !uploadedImage) || !activeConversationId}>
                 <Send className="h-4 w-4" />
                 <span className="sr-only">Send</span>
               </Button>
