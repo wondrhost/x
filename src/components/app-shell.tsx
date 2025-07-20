@@ -3,7 +3,7 @@
 
 import { useEffect, useState, useCallback } from 'react';
 import { motion } from 'framer-motion';
-import { Image, Video, LayoutGrid, Settings, Sparkles } from 'lucide-react';
+import { Image, Video, LayoutGrid, Settings, Sparkles, MoreHorizontal } from 'lucide-react';
 import ImageGenerator from '@/components/image-generator';
 import VideoGenerator from '@/components/video-generator';
 import MyCreations from '@/components/my-creations';
@@ -12,17 +12,21 @@ import SettingsPage from './settings-page';
 import { useRouter } from 'next/navigation';
 import { Skeleton } from './ui/skeleton';
 import AiChat from './ai-chat';
+import MorePage from './more-page';
+import EmbeddedPage from './embedded-page';
 
-type Tab = 'image' | 'video' | 'chat' | 'creations' | 'settings';
+type Tab = 'image' | 'video' | 'chat' | 'creations' | 'settings' | 'more' | 'shop' | 'prompts';
 
 const tabs = [
   { id: 'image', label: 'Image', icon: Image },
   { id: 'video', label: 'Video', icon: Video },
   { id: 'creations', label: 'Creations', icon: LayoutGrid },
-  { id: 'settings', label: 'Settings', icon: Settings },
+  { id: 'more', label: 'More', icon: MoreHorizontal },
 ];
 
 const chatTab = { id: 'chat', label: 'Chat', icon: Sparkles };
+
+const mainTabs = [...tabs.slice(0, 2), chatTab, ...tabs.slice(2)];
 
 export default function AppShell() {
   const [activeTab, setActiveTab] = useState<Tab>('image');
@@ -36,8 +40,8 @@ export default function AppShell() {
   const getTabFromHash = useCallback((): Tab => {
     if (typeof window === 'undefined') return 'image';
     const hash = window.location.hash.substring(1);
-    const allTabs = [...tabs, chatTab];
-    const isValidTab = allTabs.some(t => t.id === hash);
+    const allTabs: Tab[] = ['image', 'video', 'chat', 'creations', 'settings', 'more', 'shop', 'prompts'];
+    const isValidTab = allTabs.some(t => t === hash);
     return isValidTab ? (hash as Tab) : 'image';
   }, []);
 
@@ -79,16 +83,24 @@ export default function AppShell() {
         return <div className="p-4 md:p-6"><MyCreations /></div>;
       case 'settings':
         return <div className="p-4 md:p-6"><SettingsPage /></div>;
+      case 'more':
+        return <div className="p-4 md:p-6"><MorePage /></div>;
+      case 'shop':
+        return <EmbeddedPage url="https://wondrkart.in" title="Shop" onBack={() => handleTabClick('more')} />;
+      case 'prompts':
+        return <EmbeddedPage url="https://prompt.wondrhost.xyz" title="AI Prompts" onBack={() => handleTabClick('more')} />;
       default:
         return <div className="p-4 md:p-6"><ImageGenerator /></div>;
     }
   };
 
-  const navItems = [tabs[0], tabs[1], chatTab, tabs[2], tabs[3]];
+  const isMainView = mainTabs.some(tab => tab.id === activeTab);
+  const showHeader = activeTab !== 'chat' && !['shop', 'prompts'].includes(activeTab);
+  const showNav = !['shop', 'prompts'].includes(activeTab);
 
   return (
     <div className="flex flex-col h-screen bg-background">
-      {activeTab !== 'chat' && (
+      {showHeader && (
         <header className="flex items-center justify-between p-4 border-b">
             <div className="flex items-center gap-2">
             <svg width="32" height="32" viewBox="0 0 128 128" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -106,6 +118,11 @@ export default function AppShell() {
                 </svg>
                 <h1 className="text-xl font-headline font-bold">Wondr AI</h1>
             </div>
+            {activeTab === 'more' && (
+                <Button variant="ghost" size="icon" onClick={() => handleTabClick('settings')}>
+                    <Settings />
+                </Button>
+            )}
         </header>
       )}
 
@@ -113,50 +130,52 @@ export default function AppShell() {
         {renderContent()}
       </main>
 
-      <nav className="border-t">
-        <div className="flex justify-around items-center p-2">
-          {navItems.map((tab) => {
-            const isChat = tab.id === 'chat';
-            if (isChat) {
+      {showNav && (
+        <nav className="border-t">
+          <div className="flex justify-around items-center p-2">
+            {mainTabs.map((tab) => {
+              const isChat = tab.id === 'chat';
+              if (isChat) {
+                return (
+                  <motion.button
+                    key={tab.id}
+                    onClick={() => handleTabClick(tab.id as Tab)}
+                    className={cn(
+                      'relative flex-1 flex flex-col items-center justify-center p-2 rounded-lg transition-colors gap-1',
+                      activeTab === tab.id ? 'text-primary' : 'text-muted-foreground hover:text-foreground'
+                    )}
+                    animate={{ scale: activeTab === tab.id ? 1.1 : 1 }}
+                    whileHover={{ scale: 1.05 }}
+                    whileTap={{ scale: 0.95 }}
+                  >
+                    <motion.div
+                       className="w-14 h-14 rounded-full bg-primary flex items-center justify-center -mt-8 shadow-lg shadow-primary/30"
+                       animate={{ scale: activeTab === tab.id ? [1, 1.05, 1] : 1 }}
+                       transition={{ duration: 1.5, repeat: Infinity, ease: "easeInOut" }}
+                    >
+                      <tab.icon className="h-7 w-7 text-primary-foreground" />
+                    </motion.div>
+                    <span className="text-xs mt-1">{tab.label}</span>
+                  </motion.button>
+                );
+              }
               return (
-                <motion.button
+                <button
                   key={tab.id}
                   onClick={() => handleTabClick(tab.id as Tab)}
                   className={cn(
-                    'relative flex-1 flex flex-col items-center justify-center p-2 rounded-lg transition-colors gap-1',
+                    'flex-1 flex flex-col items-center justify-center p-2 rounded-lg transition-colors gap-1',
                     activeTab === tab.id ? 'text-primary' : 'text-muted-foreground hover:text-foreground'
                   )}
-                  animate={{ scale: activeTab === tab.id ? 1.1 : 1 }}
-                  whileHover={{ scale: 1.05 }}
-                  whileTap={{ scale: 0.95 }}
                 >
-                  <motion.div
-                     className="w-14 h-14 rounded-full bg-primary flex items-center justify-center -mt-8 shadow-lg shadow-primary/30"
-                     animate={{ scale: activeTab === tab.id ? [1, 1.05, 1] : 1 }}
-                     transition={{ duration: 1.5, repeat: Infinity, ease: "easeInOut" }}
-                  >
-                    <tab.icon className="h-7 w-7 text-primary-foreground" />
-                  </motion.div>
-                  <span className="text-xs mt-1">{tab.label}</span>
-                </motion.button>
+                  <tab.icon className="h-5 w-5" />
+                  <span className="text-xs">{tab.label}</span>
+                </button>
               );
-            }
-            return (
-              <button
-                key={tab.id}
-                onClick={() => handleTabClick(tab.id as Tab)}
-                className={cn(
-                  'flex-1 flex flex-col items-center justify-center p-2 rounded-lg transition-colors gap-1',
-                  activeTab === tab.id ? 'text-primary' : 'text-muted-foreground hover:text-foreground'
-                )}
-              >
-                <tab.icon className="h-5 w-5" />
-                <span className="text-xs">{tab.label}</span>
-              </button>
-            );
-          })}
-        </div>
-      </nav>
+            })}
+          </div>
+        </nav>
+      )}
     </div>
   );
 }
