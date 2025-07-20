@@ -11,6 +11,7 @@ import {
   Save,
   DatabaseZap,
   Trash2,
+  Repeat,
 } from 'lucide-react';
 import {
   Accordion,
@@ -154,20 +155,25 @@ export default function SettingsPage() {
     });
   };
 
-  const handleClearCreations = () => {
+  const handleClearData = () => {
     try {
       localStorage.removeItem('wondrAiCreations');
+      localStorage.removeItem('wondrAiConversations');
+      localStorage.removeItem('wondrAiChatTermsAccepted');
+      localStorage.removeItem('wondrAiChatMode');
       window.dispatchEvent(new Event('creations-updated'));
       toast({
-        title: 'Creations Cleared',
-        description: 'All your saved creations have been deleted.',
+        title: 'Application Data Cleared',
+        description: 'All your creations and chat history have been deleted.',
       });
+      // A full page reload might be good to reset all component states
+      window.location.reload();
     } catch (error) {
-      console.error('Failed to clear creations:', error);
+      console.error('Failed to clear data:', error);
       toast({
         variant: 'destructive',
         title: 'Error',
-        description: 'Could not clear creations. Please try again.',
+        description: 'Could not clear application data. Please try again.',
       });
     }
   };
@@ -205,8 +211,8 @@ export default function SettingsPage() {
                 <AccordionContent className="px-4 pt-2 pb-4">
                   <div className="flex items-center justify-between">
                     <div>
-                      <p className="font-medium">Clear All Creations</p>
-                      <p className="text-sm text-muted-foreground">Permanently delete all saved images and videos.</p>
+                      <p className="font-medium">Clear All App Data</p>
+                      <p className="text-sm text-muted-foreground">Reset the app and delete all data.</p>
                     </div>
                     <AlertDialog>
                       <AlertDialogTrigger asChild>
@@ -218,13 +224,13 @@ export default function SettingsPage() {
                         <AlertDialogHeader>
                           <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
                           <AlertDialogDescription>
-                            This action cannot be undone. This will permanently delete all of your creations from your browser's storage.
+                            This will delete all creations, chats, and settings, and will restart the app. This action cannot be undone.
                           </AlertDialogDescription>
                         </AlertDialogHeader>
                         <AlertDialogFooter>
                           <AlertDialogCancel>Cancel</AlertDialogCancel>
                           <AlertDialogAction
-                            onClick={handleClearCreations}
+                            onClick={handleClearData}
                             className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
                           >
                             Yes, delete everything
@@ -299,3 +305,5 @@ export default function SettingsPage() {
     </div>
   );
 }
+
+    

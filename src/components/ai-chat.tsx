@@ -5,7 +5,7 @@ import { useState, useRef, useEffect, FC } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { Sparkles, User, Send, Bot, Copy, Check, Plus, MessageSquare, Trash2, PanelLeft, ShieldCheck, Paperclip, X, Mic, Volume2, LoaderCircle } from 'lucide-react';
+import { Sparkles, User, Send, Bot, Copy, Check, Plus, MessageSquare, Trash2, PanelLeft, ShieldCheck, Paperclip, X, Mic, Volume2, LoaderCircle, MessageCircle, MicVocal } from 'lucide-react';
 import { chat, type ChatInput } from '@/ai/flows/chat-flow';
 import { textToSpeech } from '@/ai/flows/text-to-speech-flow';
 import { useToast } from '@/hooks/use-toast';
@@ -40,6 +40,8 @@ interface Conversation {
   messages: Message[];
 }
 
+type ChatMode = 'chat' | 'assistant';
+
 const WelcomeGate: FC<{ onAccept: () => void }> = ({ onAccept }) => {
   const [isChecked, setIsChecked] = useState(false);
 
@@ -69,6 +71,30 @@ const WelcomeGate: FC<{ onAccept: () => void }> = ({ onAccept }) => {
           </CardContent>
         </Card>
       </div>
+  );
+};
+
+const ModeSelectionGate: FC<{ onSelectMode: (mode: ChatMode) => void }> = ({ onSelectMode }) => {
+  return (
+    <div className="flex flex-col h-full items-center justify-center text-center p-4">
+      <Card className="max-w-md w-full">
+        <CardHeader>
+          <CardTitle className="font-headline">Choose Your Experience</CardTitle>
+        </CardHeader>
+        <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <Button variant="outline" className="h-auto p-6 flex flex-col gap-2" onClick={() => onSelectMode('chat')}>
+            <MessageCircle className="h-8 w-8 text-primary" />
+            <span className="font-bold">Go With Chat</span>
+            <span className="text-xs text-muted-foreground">Classic text-based interaction.</span>
+          </Button>
+          <Button variant="outline" className="h-auto p-6 flex flex-col gap-2" onClick={() => onSelectMode('assistant')}>
+            <MicVocal className="h-8 w-8 text-primary" />
+            <span className="font-bold">Go With AI Assistant</span>
+            <span className="text-xs text-muted-foreground">Real-time voice conversation.</span>
+          </Button>
+        </CardContent>
+      </Card>
+    </div>
   );
 };
 
@@ -194,6 +220,7 @@ export default function AiChat() {
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
   const [copiedMessageId, setCopiedMessageId] = useState<string | null>(null);
   const [termsAccepted, setTermsAccepted] = useState(false);
+  const [chatMode, setChatMode] = useState<ChatMode | null>(null);
   const [uploadedImage, setUploadedImage] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   
@@ -209,6 +236,9 @@ export default function AiChat() {
     try {
       const accepted = localStorage.getItem('wondrAiChatTermsAccepted') === 'true';
       setTermsAccepted(accepted);
+      
+      const mode = localStorage.getItem('wondrAiChatMode') as ChatMode | null;
+      setChatMode(mode);
 
       if (accepted) {
         const savedConvos = localStorage.getItem('wondrAiConversations');
@@ -221,7 +251,7 @@ export default function AiChat() {
         }
       }
     } catch (error) {
-        console.error("Failed to load conversations or terms:", error);
+        console.error("Failed to load conversations or settings:", error);
         toast({
             variant: 'destructive',
             title: 'Error',
@@ -299,6 +329,8 @@ export default function AiChat() {
   };
 
   const playAiResponse = async (text: string) => {
+    if (chatMode !== 'assistant') return;
+
     // Don't play if the response is just code.
     if (text.trim().startsWith('```')) {
         return;
@@ -497,8 +529,26 @@ export default function AiChat() {
     }
   };
 
+  const handleSelectMode = (mode: ChatMode) => {
+    try {
+      localStorage.setItem('wondrAiChatMode', mode);
+      setChatMode(mode);
+    } catch (error) {
+      console.error("Failed to save chat mode:", error);
+      toast({
+        variant: 'destructive',
+        title: 'Error',
+        description: 'Could not save your mode preference. Please try again.',
+      });
+    }
+  };
+
   if (!termsAccepted) {
     return <WelcomeGate onAccept={handleAcceptTerms} />;
+  }
+
+  if (!chatMode) {
+    return <ModeSelectionGate onSelectMode={handleSelectMode} />;
   }
 
   return (
@@ -642,3 +692,5 @@ export default function AiChat() {
     </div>
   );
 }
+
+    
