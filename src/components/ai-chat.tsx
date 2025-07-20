@@ -5,8 +5,9 @@ import { useState, useRef, useEffect, FC } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { Sparkles, User, Send, Bot, Copy, Check, Plus, MessageSquare, Trash2, PanelLeft, ShieldCheck, Paperclip, X } from 'lucide-react';
+import { Sparkles, User, Send, Bot, Copy, Check, Plus, MessageSquare, Trash2, PanelLeft, ShieldCheck, Paperclip, X, Mic, Volume2, LoaderCircle } from 'lucide-react';
 import { chat, type ChatInput } from '@/ai/flows/chat-flow';
+import { textToSpeech } from '@/ai/flows/text-to-speech-flow';
 import { useToast } from '@/hooks/use-toast';
 import { Avatar, AvatarFallback } from './ui/avatar';
 import { Card, CardContent, CardHeader, CardTitle } from './ui/card';
@@ -195,6 +196,13 @@ export default function AiChat() {
   const [termsAccepted, setTermsAccepted] = useState(false);
   const [uploadedImage, setUploadedImage] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  
+  const [isListening, setIsListening] = useState(false);
+  const recognitionRef = useRef<SpeechRecognition | null>(null);
+
+  const [playingAudioId, setPlayingAudioId] = useState<string | null>(null);
+  const [generatingAudioId, setGeneratingAudioId] = useState<string | null>(null);
+  const audioRef = useRef<HTMLAudioElement | null>(null);
 
   useEffect(() => {
     try {
@@ -222,6 +230,73 @@ export default function AiChat() {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [toast, termsAccepted]);
   
+  const handleToggleListening = () => {
+    if (isListening) {
+      recognitionRef.current?.stop();
+      setIsListening(false);
+    } else {
+      const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SpeechRecognition) {
+        toast({ variant: 'destructive', title: 'Not Supported', description: 'Speech recognition is not supported in your browser.' });
+        return;
+      }
+      
+      const recognition = new SpeechRecognition();
+      recognition.continuous = false;
+      recognition.interimResults = true;
+      recognition.lang = 'en-US';
+
+      recognition.onstart = () => setIsListening(true);
+      recognition.onend = () => setIsListening(false);
+      recognition.onerror = (event) => {
+        console.error('Speech recognition error:', event.error);
+        setIsListening(false);
+      };
+
+      recognition.onresult = (event) => {
+        const transcript = Array.from(event.results)
+          .map(result => result[0])
+          .map(result => result.transcript)
+          .join('');
+        setInput(transcript);
+        if(event.results[0].isFinal) {
+           handleSubmit(new Event('submit') as unknown as React.FormEvent);
+        }
+      };
+
+      recognition.start();
+      recognitionRef.current = recognition;
+    }
+  };
+
+  const handlePlayAudio = async (text: string, messageId: string) => {
+    if (playingAudioId === messageId) {
+      audioRef.current?.pause();
+      setPlayingAudioId(null);
+      return;
+    }
+
+    setGeneratingAudioId(messageId);
+    try {
+      const { audioDataUri } = await textToSpeech(text);
+      if (audioRef.current) {
+        audioRef.current.src = audioDataUri;
+        audioRef.current.play();
+        setPlayingAudioId(messageId);
+        audioRef.current.onended = () => setPlayingAudioId(null);
+      }
+    } catch (error) {
+      console.error('TTS error:', error);
+      toast({
+        variant: 'destructive',
+        title: 'Error',
+        description: 'Failed to generate audio.',
+      });
+    } finally {
+      setGeneratingAudioId(null);
+    }
+  };
+
 
   const activeConversation = conversations.find(c => c.id === activeConversationId);
   const messages = activeConversation?.messages || [];
@@ -402,6 +477,7 @@ export default function AiChat() {
 
   return (
     <div className="flex h-full w-full bg-background">
+      <audio ref={audioRef} className="hidden" />
       <ChatSidebar
         conversations={conversations}
         activeConversationId={activeConversationId}
@@ -445,17 +521,29 @@ export default function AiChat() {
                         <div className={cn("group rounded-lg p-3 max-w-[85%] relative flex w-full", isAiMessage ? 'bg-muted' : 'bg-primary text-primary-foreground')}>
                              <MessageContent content={message.content} image={message.image} />
                         </div>
-                        {isAiMessage && !hasCode && (
-                          <div className="self-center">
-                            <Button
-                              variant="ghost"
-                              size="icon"
-                              className="h-6 w-6"
-                              onClick={() => handleCopyMessage(message.content, messageId)}
-                            >
-                              {copiedMessageId === messageId ? <Check className="h-4 w-4 text-green-500" /> : <Copy className="h-4 w-4 text-muted-foreground" />}
-                              <span className="sr-only">Copy message</span>
-                            </Button>
+                        {isAiMessage && (
+                          <div className="self-center flex flex-col gap-1">
+                            {!hasCode && (
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                className="h-6 w-6"
+                                onClick={() => handleCopyMessage(message.content, messageId)}
+                              >
+                                {copiedMessageId === messageId ? <Check className="h-4 w-4 text-green-500" /> : <Copy className="h-4 w-4 text-muted-foreground" />}
+                                <span className="sr-only">Copy message</span>
+                              </Button>
+                            )}
+                             <Button
+                                variant="ghost"
+                                size="icon"
+                                className="h-6 w-6"
+                                onClick={() => handlePlayAudio(message.content, messageId)}
+                                disabled={generatingAudioId === messageId}
+                              >
+                                {generatingAudioId === messageId ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <Volume2 className={`h-4 w-4 ${playingAudioId === messageId ? 'text-primary' : 'text-muted-foreground'}`} />}
+                                <span className="sr-only">Play audio</span>
+                              </Button>
                           </div>
                         )}
                         {!isAiMessage && (
@@ -513,6 +601,10 @@ export default function AiChat() {
                 autoComplete="off"
                 disabled={isLoading || !activeConversationId}
               />
+               <Button type="button" size="icon" variant={isListening ? 'destructive' : 'ghost'} onClick={handleToggleListening} disabled={isLoading}>
+                  <Mic className="h-4 w-4" />
+                  <span className="sr-only">Use microphone</span>
+              </Button>
               <Button type="submit" size="icon" disabled={isLoading || (!input.trim() && !uploadedImage) || !activeConversationId}>
                 <Send className="h-4 w-4" />
                 <span className="sr-only">Send</span>
