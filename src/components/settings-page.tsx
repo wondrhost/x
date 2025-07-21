@@ -11,7 +11,6 @@ import {
   Save,
   DatabaseZap,
   Trash2,
-  Repeat,
 } from 'lucide-react';
 import {
   Accordion,
