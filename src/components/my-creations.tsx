@@ -425,7 +425,7 @@ export default function MyCreations() {
 
   return (
     <div className="space-y-6">
-      <h2 className="text-2xl font-headline font-bold text-center">
+      <h2 className="text-2xl font-bold text-center">
         My Creations
       </h2>
       
