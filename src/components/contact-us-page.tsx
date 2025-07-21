@@ -4,7 +4,7 @@
 import { useForm, type SubmitHandler } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { ArrowLeft, MessageSquare, Send, Check, ChevronsUpDown } from 'lucide-react';
+import { ArrowLeft, MessageSquare, Send, Check, ChevronsUpDown, LoaderCircle } from 'lucide-react';
 import { Button } from './ui/button';
 import { GradientCard } from './gradient-card';
 import { Card, CardContent, CardHeader, CardTitle } from './ui/card';
@@ -14,7 +14,12 @@ import { Textarea } from './ui/textarea';
 import { Popover, PopoverContent, PopoverTrigger } from './ui/popover';
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from './ui/command';
 import { cn } from '@/lib/utils';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
+import { auth } from '@/lib/firebase';
+import { RecaptchaVerifier, signInWithPhoneNumber, type ConfirmationResult } from 'firebase/auth';
+import { useToast } from '@/hooks/use-toast';
+import OtpInput from 'react-otp-input';
+
 
 interface ContactUsPageProps {
   onBack: () => void;
@@ -195,7 +200,6 @@ const countries = [
     { name: "Puerto Rico", code: "+1-787, +1-939", iso: "PR" },
     { name: "Qatar", code: "+974", iso: "QA" },
     { name: "Republic of the Congo", code: "+242", iso: "CG" },
-    { name: "Reunion", code: "+262", iso: "RE" },
     { name: "Romania", code: "+40", iso: "RO" },
     { name: "Russia", code: "+7", iso: "RU" },
     { name: "Rwanda", code: "+250", iso: "RW" },
@@ -228,7 +232,6 @@ const countries = [
     { name: "Sudan", code: "+249", iso: "SD" },
     { name: "Suriname", code: "+597", iso: "SR" },
     { name: "Svalbard and Jan Mayen", code: "+47", iso: "SJ" },
-    { name: "Swaziland", code: "+268", iso: "SZ" },
     { name: "Sweden", code: "+46", iso: "SE" },
     { name: "Switzerland", code: "+41", iso: "CH" },
     { name: "Syria", code: "+963", iso: "SY" },
@@ -245,7 +248,6 @@ const countries = [
     { name: "Turkmenistan", code: "+993", iso: "TM" },
     { name: "Turks and Caicos Islands", code: "+1-649", iso: "TC" },
     { name: "Tuvalu", code: "+688", iso: "TV" },
-    { name: "U.S. Virgin Islands", code: "+1-340", iso: "VI" },
     { name: "Uganda", code: "+256", iso: "UG" },
     { name: "Ukraine", code: "+380", iso: "UA" },
     { name: "United Arab Emirates", code: "+971", iso: "AE" },
@@ -259,182 +261,312 @@ const countries = [
     { name: "Western Sahara", code: "+212", iso: "EH" },
     { name: "Yemen", code: "+967", iso: "YE" },
     { name: "Zambia", code: "+260", iso: "ZM" },
-    { name: "Zimbabwe", code: "+263", iso: "ZW" }
+    { name: "Zimbabwe", code: "+263", iso: "ZW" },
 ];
 
-const formSchema = z.object({
-  name: z.string().min(2, { message: 'Name must be at least 2 characters long.' }),
-  email: z.string().email({ message: 'Please enter a valid email address.' }),
-  countryCode: z.string({ required_error: "Please select a country." }),
-  phoneNumber: z.string().regex(/^\d{7,15}$/, { message: 'Please enter a valid phone number.' }),
-  message: z.string().min(10, { message: 'Message must be at least 10 characters long.' }),
+const contactSchema = z.object({
+  name: z.string().min(2, {
+    message: "Name must be at least 2 characters.",
+  }),
+  email: z.string().email({
+    message: "Please enter a valid email.",
+  }),
+  countryCode: z.string().min(1, {
+    message: "Please select a country code.",
+  }),
+  phone: z.string().min(10, {
+    message: "Phone number must be at least 10 digits.",
+  }),
+  message: z.string().min(10, {
+    message: "Message must be at least 10 characters.",
+  }),
 });
 
-type FormData = z.infer<typeof formSchema>;
+type ContactSchemaType = z.infer<typeof contactSchema>;
 
-export default function ContactUsPage({ onBack }: ContactUsPageProps) {
+export function ContactUsPage({ onBack }: ContactUsPageProps) {
+  const [country, setCountry] = useState(countries[0]);
   const [open, setOpen] = useState(false);
-  
-  const form = useForm<FormData>({
-    resolver: zodResolver(formSchema),
+  const [verificationStage, setVerificationStage] = useState<'form' | 'otp' | 'success'>('form');
+  const [otp, setOtp] = useState('');
+  const [confirmationResult, setConfirmationResult] = useState<ConfirmationResult | null>(null);
+  const [loading, setLoading] = useState(false);
+  const { toast } = useToast();
+
+  const form = useForm<ContactSchemaType>({
+    resolver: zodResolver(contactSchema),
     defaultValues: {
-      name: '',
-      email: '',
-      countryCode: '+91',
-      phoneNumber: '',
-      message: '',
+      name: "",
+      email: "",
+      countryCode: countries[0].code,
+      phone: "",
+      message: "",
     },
   });
 
-  const onSubmit: SubmitHandler<FormData> = (data) => {
-    const whatsAppNumber = '917209133179';
-    const fullContactNumber = `${data.countryCode}${data.phoneNumber}`;
-    
-    const preFilledMessage = `Hello Wondr AI Team,\n\n*Name:* ${data.name}\n*Email:* ${data.email}\n*Contact Number:* ${fullContactNumber}\n\n*Message:*\n${data.message}`;
-    const encodedMessage = encodeURIComponent(preFilledMessage);
-    const whatsappUrl = `https://wa.me/${whatsAppNumber}?text=${encodedMessage}`;
-    window.open(whatsappUrl, '_blank');
+  useEffect(() => {
+    window.recaptchaVerifier = new RecaptchaVerifier(auth, 'recaptcha-container', {
+      'size': 'invisible',
+      'callback': (response: any) => {
+        // reCAPTCHA solved, allow signInWithPhoneNumber.
+        console.log('reCAPTCHA solved', response);
+      }
+    });
+  }, []);
+
+  const {watch} = form;
+  const phone = watch("phone");
+  const countryCode = watch("countryCode");
+
+  useEffect(() => {
+    form.setValue("countryCode", country.code);
+  }, [country.code, form]);
+
+
+  const onSubmit: SubmitHandler<ContactSchemaType> = async (values) => {
+    try {
+      setLoading(true);
+      const phoneNumber = values.countryCode + values.phone;
+      const appVerifier = window.recaptchaVerifier;
+      confirmationResult ? confirmationResult.verifyPhoneNumber(phoneNumber, appVerifier) : await signInWithPhoneNumber(auth, phoneNumber, appVerifier)
+        .then((confirmationResult) => {
+          // SMS sent. Prompt user to enter the code from the message.
+          window.confirmationResult = confirmationResult;
+          setConfirmationResult(confirmationResult);
+          setVerificationStage('otp');
+          toast({
+            title: "OTP Sent!",
+            description: "Please enter the OTP sent to your phone number.",
+          });
+        }).catch((error) => {
+          // Error; SMS not sent
+          console.error("Error sending OTP:", error);
+          toast({
+            title: "Error",
+            description: "Failed to send OTP. Please try again.",
+            variant: "destructive",
+          });
+        });
+    } catch (error: any) {
+      console.error("Firebase error:", error);
+      toast({
+        title: "Error",
+        description: "An error occurred. Please try again.",
+        variant: "destructive",
+      });
+    } finally {
+      setLoading(false);
+    }
   };
 
-  return (
-    <div className="h-full flex flex-col">
-      <header className="flex items-center p-4 border-b">
-        <Button variant="ghost" size="icon" onClick={onBack}>
-          <ArrowLeft />
-          <span className="sr-only">Back</span>
+  const verifyOtp = async () => {
+    try {
+      setLoading(true);
+      await confirmationResult?.confirm(otp).then((result) => {
+        // User signed in successfully.
+        const user = result.user;
+        console.log('user', user);
+        setVerificationStage('success');
+        toast({
+          title: "Success!",
+          description: "Phone number verified successfully!",
+        });
+      }).catch((error) => {
+        // User couldn't sign in (bad verification code?)
+        console.error("Error verifying OTP:", error);
+        toast({
+          title: "Error",
+          description: "Invalid OTP. Please try again.",
+          variant: "destructive",
+        });
+      });
+    } catch (error: any) {
+      console.error("Firebase error:", error);
+      toast({
+        title: "Error",
+        description: "An error occurred. Please try again.",
+        variant: "destructive",
+      });
+    } finally {
+      setLoading(false);
+    }
+  };
+
+
+return (
+<div className="flex flex-col min-h-screen bg-background items-center justify-center">
+<div className="absolute top-4 left-4">
+  <Button variant="ghost" onClick={onBack}>
+    <ArrowLeft className="mr-2 h-4 w-4" />
+    Back
+  </Button>
+</div>
+<GradientCard className="container max-w-lg rounded-xl border-2 bg-card text-card-foreground shadow-md">
+  <CardHeader>
+    <CardTitle className="flex items-center space-x-2">
+      <MessageSquare className="h-5 w-5" />
+      <span>Contact Us</span>
+    </CardTitle>
+  </CardHeader>
+  <CardContent className="grid gap-4">
+    {verificationStage === 'form' && (
+      <Form {...form}>
+        <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+          <FormField
+            control={form.control}
+            name="name"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Name</FormLabel>
+                <FormControl>
+                  <Input placeholder="Your name" {...field} />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+          <FormField
+            control={form.control}
+            name="email"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Email</FormLabel>
+                <FormControl>
+                  <Input placeholder="Your email" {...field} />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+          <div className="flex space-x-2">
+            <FormField
+              control={form.control}
+              name="countryCode"
+              render={({ field }) => (
+                <FormItem className="w-[100px]">
+                  <FormLabel>Country</FormLabel>
+                  <Popover open={open} onOpenChange={setOpen}>
+                    <PopoverTrigger asChild>
+                      <FormControl>
+                        <Button
+                          variant="outline"
+                          role="combobox"
+                          aria-expanded={open}
+                          className="w-[100px] justify-between"
+                        >
+                          {country.name}
+                          <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                        </Button>
+                      </FormControl>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-[200px] p-0">
+                      <Command>
+                        <CommandInput placeholder="Search country..." />
+                        <CommandList>
+                          <CommandEmpty>No country found.</CommandEmpty>
+                          <CommandGroup>
+                            {countries.map((country) => (
+                              <CommandItem
+                                key={country.code}
+                                value={country.name}
+                                onSelect={() => {
+                                  setCountry(country);
+                                  setOpen(false);
+                                }}
+                              >
+                                {country.name}
+                              </CommandItem>
+                            ))}
+                          </CommandGroup>
+                        </CommandList>
+                      </Command>
+                    </PopoverContent>
+                  </Popover>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <FormField
+              control={form.control}
+              name="phone"
+              render={({ field }) => (
+                <FormItem className="flex-1">
+                  <FormLabel>Phone Number</FormLabel>
+                  <FormControl>
+                    <Input placeholder="Your phone number" {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+          </div>
+          <FormField
+            control={form.control}
+            name="message"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Message</FormLabel>
+                <FormControl>
+                  <Textarea placeholder="Your message" className="resize-none" {...field} />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+          <Button disabled={loading} type="submit">
+            {loading ? (
+              <>
+                <LoaderCircle className="mr-2 h-4 w-4 animate-spin" />
+                Please wait...
+              </>
+            ) : (
+              <>
+                Submit
+                <Send className="ml-2 h-4 w-4" />
+              </>
+            )}
+          </Button>
+        </form>
+      </Form>
+    )}
+
+    {verificationStage === 'otp' && (
+      <div className="flex flex-col items-center space-y-4">
+        <p>Please enter the OTP sent to your phone number.</p>
+        <OtpInput
+          value={otp}
+          onChange={setOtp}
+          numInputs={6}
+          inputStyle="w-12 h-12 rounded-md border border-input bg-background px-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 [&>*:not(:first-child)]:ml-2"
+          renderSeparator={<span>-</span>}
+          renderInput={(props) => <input {...props} />}
+          containerStyle="flex space-x-2"
+        />
+        <Button disabled={loading} onClick={verifyOtp}>
+          {loading ? (
+            <>
+              <LoaderCircle className="mr-2 h-4 w-4 animate-spin" />
+              Verifying...
+            </>
+          ) : (
+            "Verify OTP"
+          )}
         </Button>
-        <h1 className="text-xl font-headline font-bold ml-4">Contact Us</h1>
-      </header>
-      <div className="flex-1 overflow-y-auto p-4 md:p-6">
-        <GradientCard>
-          <Card className="bg-card/80 backdrop-blur-sm">
-            <CardHeader>
-              <CardTitle className="font-headline flex items-center gap-2">
-                <MessageSquare className="text-primary" />
-                Send a Message
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <Form {...form}>
-                <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
-                  <FormField
-                    control={form.control}
-                    name="name"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Your Name</FormLabel>
-                        <FormControl>
-                          <Input placeholder="Enter your full name" {...field} />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-
-                   <FormField
-                    control={form.control}
-                    name="email"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Email Address</FormLabel>
-                        <FormControl>
-                          <Input placeholder="you@example.com" {...field} type="email" />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                  
-                  <FormItem>
-                     <FormLabel>Contact Number</FormLabel>
-                     <div className="flex gap-2">
-                        <FormField
-                            control={form.control}
-                            name="countryCode"
-                            render={({ field }) => (
-                                <Popover open={open} onOpenChange={setOpen}>
-                                <PopoverTrigger asChild>
-                                    <FormControl>
-                                    <Button
-                                        variant="outline"
-                                        role="combobox"
-                                        className={cn(
-                                        "w-[120px] justify-between",
-                                        !field.value && "text-muted-foreground"
-                                        )}
-                                    >
-                                        {field.value ? countries.find(c => c.code === field.value)?.code : "Code"}
-                                        <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
-                                    </Button>
-                                    </FormControl>
-                                </PopoverTrigger>
-                                <PopoverContent className="w-[250px] p-0">
-                                    <Command>
-                                        <CommandInput placeholder="Search country..." />
-                                        <CommandList>
-                                            <CommandEmpty>No country found.</CommandEmpty>
-                                            <CommandGroup>
-                                            {countries.map((country) => (
-                                                <CommandItem
-                                                    value={country.name}
-                                                    key={country.iso}
-                                                    onSelect={() => {
-                                                        form.setValue("countryCode", country.code)
-                                                        setOpen(false)
-                                                    }}
-                                                >
-                                                    <Check className={cn("mr-2 h-4 w-4", country.code === field.value ? "opacity-100" : "opacity-0")}/>
-                                                    {country.name} ({country.code})
-                                                </CommandItem>
-                                            ))}
-                                            </CommandGroup>
-                                        </CommandList>
-                                    </Command>
-                                </PopoverContent>
-                                </Popover>
-                            )}
-                        />
-                        <FormField
-                            control={form.control}
-                            name="phoneNumber"
-                            render={({ field }) => (
-                               <FormItem className="flex-1">
-                                <FormControl>
-                                    <Input placeholder="9876543210" {...field} type="tel" />
-                                </FormControl>
-                               </FormItem>
-                            )}
-                        />
-                    </div>
-                    <FormMessage>{form.formState.errors.phoneNumber?.message || form.formState.errors.countryCode?.message}</FormMessage>
-                  </FormItem>
-
-
-                  <FormField
-                    control={form.control}
-                    name="message"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Your Message</FormLabel>
-                        <FormControl>
-                          <Textarea placeholder="Tell us what you think..." {...field} rows={5} />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                  <Button type="submit" className="w-full">
-                    <Send className="mr-2 h-4 w-4" />
-                    Send on WhatsApp
-                  </Button>
-                </form>
-              </Form>
-            </CardContent>
-          </Card>
-        </GradientCard>
       </div>
-    </div>
-  );
+    )}
+
+    {verificationStage === 'success' && (
+      <div className="flex flex-col items-center space-y-4">
+        <Check className="h-12 w-12 text-green-500" />
+        <p>Your phone number has been verified successfully!</p>
+      </div>
+    )}
+  </CardContent>
+  <div id="recaptcha-container"></div>
+</GradientCard>
+</div>
+</div>
+);
 }
 
     

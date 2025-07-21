@@ -1,3 +1,4 @@
+
 {
   "name": "nextn",
   "version": "0.1.0",
@@ -42,7 +43,7 @@
     "date-fns": "^3.6.0",
     "dotenv": "^16.5.0",
     "embla-carousel-react": "^8.6.0",
-    "firebase": "^11.9.1",
+    "firebase": "^10.12.3",
     "framer-motion": "^11.5.3",
     "genkit": "^1.13.0",
     "lucide-react": "^0.475.0",
@@ -53,6 +54,7 @@
     "react-day-picker": "^8.10.1",
     "react-dom": "^18.3.1",
     "react-hook-form": "^7.54.2",
+    "react-otp-input": "^3.1.1",
     "react-syntax-highlighter": "^15.5.0",
     "recharts": "^2.15.1",
     "tailwind-merge": "^3.0.1",
@@ -73,3 +75,5 @@
     "typescript": "^5"
   }
 }
+
+    
