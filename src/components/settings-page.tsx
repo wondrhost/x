@@ -290,7 +290,7 @@ export default function SettingsPage() {
                             <Info className="h-5 w-5 text-blue-500" />
                             <span className="font-medium">App Version</span>
                           </div>
-                          <span className="text-muted-foreground">1.1.0</span>
+                          <span className="text-muted-foreground">1.5.0</span>
                         </div>
                     </Link>
                   </div>
