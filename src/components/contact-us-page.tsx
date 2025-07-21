@@ -18,6 +18,7 @@ interface ContactUsPageProps {
 
 const formSchema = z.object({
   name: z.string().min(2, 'Name must be at least 2 characters long.'),
+  contactNumber: z.string().regex(/^\+?[1-9]\d{1,14}$/, 'Please enter a valid phone number.'),
   message: z.string().min(10, 'Message must be at least 10 characters long.'),
 });
 
@@ -28,13 +29,14 @@ export default function ContactUsPage({ onBack }: ContactUsPageProps) {
     resolver: zodResolver(formSchema),
     defaultValues: {
       name: '',
+      contactNumber: '',
       message: '',
     },
   });
 
   const onSubmit: SubmitHandler<FormData> = (data) => {
     const phoneNumber = '917209133179';
-    const preFilledMessage = `Hello, my name is ${data.name}. ${data.message}`;
+    const preFilledMessage = `Hello Wondr AI Team,\n\n*Name:* ${data.name}\n*Contact Number:* ${data.contactNumber}\n\n*Message:*\n${data.message}`;
     const encodedMessage = encodeURIComponent(preFilledMessage);
     const whatsappUrl = `https://wa.me/${phoneNumber}?text=${encodedMessage}`;
     window.open(whatsappUrl, '_blank');
@@ -68,7 +70,20 @@ export default function ContactUsPage({ onBack }: ContactUsPageProps) {
                       <FormItem>
                         <FormLabel>Your Name</FormLabel>
                         <FormControl>
-                          <Input placeholder="Enter your name" {...field} />
+                          <Input placeholder="Enter your full name" {...field} />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={form.control}
+                    name="contactNumber"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Contact Number</FormLabel>
+                        <FormControl>
+                          <Input placeholder="e.g., +14155552671" {...field} />
                         </FormControl>
                         <FormMessage />
                       </FormItem>
