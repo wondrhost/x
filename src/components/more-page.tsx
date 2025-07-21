@@ -3,9 +3,9 @@
 
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from './ui/card';
 import { GradientCard } from './gradient-card';
-import { ShoppingBag, BrainCircuit, Heart, ChevronRight, Eraser } from 'lucide-react';
+import { ShoppingBag, BrainCircuit, Heart, ChevronRight, Eraser, MessageSquare } from 'lucide-react';
 
-type TabId = 'shop' | 'prompts' | 'donate' | 'background-remover';
+type TabId = 'shop' | 'prompts' | 'donate' | 'background-remover' | 'contact-us';
 
 const menuItems: { id: TabId; title: string; description: string; icon: React.ElementType; color: string }[] = [
   {
@@ -35,6 +35,13 @@ const menuItems: { id: TabId; title: string; description: string; icon: React.El
     description: 'Erase image backgrounds',
     icon: Eraser,
     color: 'text-orange-500',
+  },
+  {
+    id: 'contact-us',
+    title: 'Contact Us',
+    description: 'Send us your feedback',
+    icon: MessageSquare,
+    color: 'text-purple-500',
   },
 ];
 
