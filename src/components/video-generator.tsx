@@ -127,8 +127,8 @@ export default function VideoGenerator() {
       if (errorMessage.includes('429')) {
         toast({
           variant: 'destructive',
-          title: 'Quota Exceeded',
-          description: 'You have exceeded your API quota. Please try again later.',
+          title: 'Server Busy',
+          description: 'The video generation service is currently at capacity. Please try again in a few moments.',
         });
       } else {
         toast({
