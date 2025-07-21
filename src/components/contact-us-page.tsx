@@ -305,6 +305,7 @@ export default function ContactUsPage({ onBack }: ContactUsPageProps) {
   });
 
   useEffect(() => {
+    // @ts-ignore
     window.recaptchaVerifier = new RecaptchaVerifier(auth, 'recaptcha-container', {
       'size': 'invisible',
       'callback': (response: any) => {
@@ -327,11 +328,13 @@ export default function ContactUsPage({ onBack }: ContactUsPageProps) {
     try {
       setLoading(true);
       const phoneNumber = values.countryCode + values.phone;
+      // @ts-ignore
       const appVerifier = window.recaptchaVerifier;
       
       await signInWithPhoneNumber(auth, phoneNumber, appVerifier)
         .then((confirmationResult) => {
           // SMS sent. Prompt user to enter the code from the message.
+          // @ts-ignore
           window.confirmationResult = confirmationResult;
           setConfirmationResult(confirmationResult);
           setVerificationStage('otp');
@@ -344,11 +347,13 @@ export default function ContactUsPage({ onBack }: ContactUsPageProps) {
           console.error("Error sending OTP:", error);
           toast({
             title: "Error",
-            description: "Failed to send OTP. Please try again.",
+            description: "Failed to send OTP. Please try again. Make sure your domain is authorized in Firebase.",
             variant: "destructive",
           });
           // Reset reCAPTCHA
+          // @ts-ignore
           window.recaptchaVerifier.render().then((widgetId: any) => {
+            // @ts-ignore
             grecaptcha.reset(widgetId);
           });
         });
@@ -408,6 +413,7 @@ export default function ContactUsPage({ onBack }: ContactUsPageProps) {
 
   return (
     <div className="flex flex-col min-h-screen bg-background items-center justify-center p-4">
+      <div id="recaptcha-container"></div>
       <div className="absolute top-4 left-4">
         <Button variant="ghost" onClick={onBack}>
           <ArrowLeft className="mr-2 h-4 w-4" />
@@ -581,7 +587,6 @@ export default function ContactUsPage({ onBack }: ContactUsPageProps) {
           )}
         </CardContent>
       </GradientCard>
-      <div id="recaptcha-container"></div>
     </div>
   );
 }
