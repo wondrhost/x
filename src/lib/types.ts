@@ -6,7 +6,8 @@ export interface Creation {
   prompt: string;
   timestamp: string; // ISO 8601 date string
   style?: string;
-  resolution?: string;
+  aspectRatio?: string;
+  quality?: string;
   duration?: number;
   status?: 'completed' | 'processing' | 'failed'; // For async operations
   operationId?: string; // To track video generation

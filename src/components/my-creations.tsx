@@ -4,7 +4,7 @@ import { useEffect, useState, useCallback } from 'react';
 import Image from 'next/image';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardFooter } from '@/components/ui/card';
-import { Trash2, Download, Image as ImageIcon, Video as VideoIcon, Copy, Check, Eye, Sparkles, LoaderCircle, X, Info } from 'lucide-react';
+import { Trash2, Download, Image as ImageIcon, Video as VideoIcon, Copy, Check, Eye, Sparkles, LoaderCircle, X, Info, AspectRatio } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import type { Creation } from '@/lib/types';
 import { GradientCard } from '@/components/gradient-card';
@@ -96,7 +96,8 @@ const GalleryView = ({ creation, isOpen, onClose, onDelete }: { creation: Creati
                             <p className="text-sm text-muted-foreground bg-muted p-2 rounded-md">{creation.prompt}</p>
                         </div>
                         {creation.style && <div><h3 className="font-semibold text-sm">Style</h3><p className="text-sm text-muted-foreground">{creation.style}</p></div>}
-                        {creation.resolution && <div><h3 className="font-semibold text-sm">Resolution</h3><p className="text-sm text-muted-foreground">{creation.resolution}</p></div>}
+                        {creation.aspectRatio && <div><h3 className="font-semibold text-sm">Aspect Ratio</h3><p className="text-sm text-muted-foreground">{creation.aspectRatio}</p></div>}
+                        {creation.quality && <div><h3 className="font-semibold text-sm">Quality</h3><p className="text-sm text-muted-foreground">{creation.quality}</p></div>}
                         {creation.duration && <div><h3 className="font-semibold text-sm">Duration</h3><p className="text-sm text-muted-foreground">{creation.duration}s</p></div>}
                          <div>
                             <h3 className="font-semibold text-sm">Created</h3>

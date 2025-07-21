@@ -33,7 +33,8 @@ import {
 const formSchema = z.object({
   prompt: z.string().min(10, 'Prompt must be at least 10 characters long.'),
   style: z.string().default('photorealistic'),
-  resolution: z.string().default('1024x1024'),
+  aspectRatio: z.string().default('1024x1024'),
+  quality: z.string().default('hd'),
 });
 
 type FormData = z.infer<typeof formSchema>;
@@ -65,7 +66,8 @@ export default function ImageGenerator() {
     defaultValues: {
       prompt: '',
       style: 'photorealistic',
-      resolution: '1024x1024',
+      aspectRatio: '1024x1024',
+      quality: 'hd',
     },
   });
 
@@ -100,7 +102,7 @@ export default function ImageGenerator() {
   };
 
 
-  const saveCreation = (imageDataUri: string, prompt: string, style: string, resolution: string) => {
+  const saveCreation = (imageDataUri: string, prompt: string, style: string, aspectRatio: string, quality: string) => {
     if (!imageDataUri || !prompt) return;
 
     const newCreation: Creation = {
@@ -109,7 +111,8 @@ export default function ImageGenerator() {
       dataUrl: imageDataUri,
       prompt,
       style,
-      resolution,
+      aspectRatio,
+      quality,
       timestamp: new Date().toISOString(),
     };
 
@@ -156,7 +159,7 @@ export default function ImageGenerator() {
     setCurrentPrompt(promptText);
 
     const input: GenerateImageInput = {
-      prompt: `${promptText}, style: ${data.style}, resolution: ${data.resolution}`,
+      prompt: `${promptText}, style: ${data.style}, aspect ratio: ${data.aspectRatio}, quality: ${data.quality}`,
       photoDataUri: uploadedImage || undefined,
     };
 
@@ -165,7 +168,7 @@ export default function ImageGenerator() {
       if (result.imageDataUri) {
         setGeneratedImage(result.imageDataUri);
         if (isAutoSaveEnabled) {
-          saveCreation(result.imageDataUri, promptText, data.style, data.resolution);
+          saveCreation(result.imageDataUri, promptText, data.style, data.aspectRatio, data.quality);
         }
       } else {
         throw new Error('Image generation failed to produce an image.');
@@ -316,26 +319,47 @@ export default function ImageGenerator() {
                       />
                       <FormField
                       control={form.control}
-                      name="resolution"
+                      name="aspectRatio"
                       render={({ field }) => (
                           <FormItem>
-                          <FormLabel>Resolution</FormLabel>
+                          <FormLabel>Aspect Ratio</FormLabel>
                           <Select onValueChange={field.onChange} defaultValue={field.value}>
                               <FormControl>
                               <SelectTrigger>
-                                  <SelectValue placeholder="Select a resolution" />
+                                  <SelectValue placeholder="Select an aspect ratio" />
                               </SelectTrigger>
                               </FormControl>
                               <SelectContent>
-                                  <SelectItem value="1024x1024">1024x1024 (1:1)</SelectItem>
-                                  <SelectItem value="1792x1024">1792x1024 (16:9)</SelectItem>
-                                  <SelectItem value="1024x1792">1024x1792 (9:16)</SelectItem>
+                                  <SelectItem value="1024x1024">Square (1:1)</SelectItem>
+                                  <SelectItem value="1792x1024">Widescreen (16:9)</SelectItem>
+                                  <SelectItem value="1024x1792">Portrait (9:16)</SelectItem>
                               </SelectContent>
                           </Select>
                           </FormItem>
                       )}
                       />
                   </div>
+                  <FormField
+                      control={form.control}
+                      name="quality"
+                      render={({ field }) => (
+                          <FormItem>
+                          <FormLabel>Quality</FormLabel>
+                          <Select onValueChange={field.onChange} defaultValue={field.value}>
+                              <FormControl>
+                              <SelectTrigger>
+                                  <SelectValue placeholder="Select quality" />
+                              </SelectTrigger>
+                              </FormControl>
+                              <SelectContent>
+                                  <SelectItem value="hd">Standard (HD)</SelectItem>
+                                  <SelectItem value="4k">High (4K)</SelectItem>
+                                  <SelectItem value="8k">Ultra (8K)</SelectItem>
+                              </SelectContent>
+                          </Select>
+                          </FormItem>
+                      )}
+                      />
                   <Button type="submit" disabled={isGenerating} className="w-full bg-primary hover:bg-primary/90">
                     <Wand2 className="mr-2 h-4 w-4" />
                     {isGenerating ? 'Generating...' : 'Generate Image'}
