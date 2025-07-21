@@ -264,6 +264,7 @@ const countries = [
 
 const formSchema = z.object({
   name: z.string().min(2, { message: 'Name must be at least 2 characters long.' }),
+  email: z.string().email({ message: 'Please enter a valid email address.' }),
   countryCode: z.string({ required_error: "Please select a country." }),
   phoneNumber: z.string().regex(/^\d{7,15}$/, { message: 'Please enter a valid phone number.' }),
   message: z.string().min(10, { message: 'Message must be at least 10 characters long.' }),
@@ -278,6 +279,7 @@ export default function ContactUsPage({ onBack }: ContactUsPageProps) {
     resolver: zodResolver(formSchema),
     defaultValues: {
       name: '',
+      email: '',
       countryCode: '+91',
       phoneNumber: '',
       message: '',
@@ -288,7 +290,7 @@ export default function ContactUsPage({ onBack }: ContactUsPageProps) {
     const whatsAppNumber = '917209133179';
     const fullContactNumber = `${data.countryCode}${data.phoneNumber}`;
     
-    const preFilledMessage = `Hello Wondr AI Team,\n\n*Name:* ${data.name}\n*Contact Number:* ${fullContactNumber}\n\n*Message:*\n${data.message}`;
+    const preFilledMessage = `Hello Wondr AI Team,\n\n*Name:* ${data.name}\n*Email:* ${data.email}\n*Contact Number:* ${fullContactNumber}\n\n*Message:*\n${data.message}`;
     const encodedMessage = encodeURIComponent(preFilledMessage);
     const whatsappUrl = `https://wa.me/${whatsAppNumber}?text=${encodedMessage}`;
     window.open(whatsappUrl, '_blank');
@@ -323,6 +325,20 @@ export default function ContactUsPage({ onBack }: ContactUsPageProps) {
                         <FormLabel>Your Name</FormLabel>
                         <FormControl>
                           <Input placeholder="Enter your full name" {...field} />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+
+                   <FormField
+                    control={form.control}
+                    name="email"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Email Address</FormLabel>
+                        <FormControl>
+                          <Input placeholder="you@example.com" {...field} type="email" />
                         </FormControl>
                         <FormMessage />
                       </FormItem>
@@ -382,13 +398,15 @@ export default function ContactUsPage({ onBack }: ContactUsPageProps) {
                             control={form.control}
                             name="phoneNumber"
                             render={({ field }) => (
+                               <FormItem className="flex-1">
                                 <FormControl>
                                     <Input placeholder="9876543210" {...field} type="tel" />
                                 </FormControl>
+                               </FormItem>
                             )}
                         />
                     </div>
-                    <FormMessage>{form.formState.errors.phoneNumber?.message}</FormMessage>
+                    <FormMessage>{form.formState.errors.phoneNumber?.message || form.formState.errors.countryCode?.message}</FormMessage>
                   </FormItem>
 
 
@@ -418,3 +436,5 @@ export default function ContactUsPage({ onBack }: ContactUsPageProps) {
     </div>
   );
 }
+
+    
