@@ -12,7 +12,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Slider } from '@/components/ui/slider';
 import { useToast } from '@/hooks/use-toast';
-import { startVideoGeneration, checkVideoGenerationStatus } from '@/ai/flows/video-generation-flows';
+import { startVideoGeneration } from '@/ai/flows/video-generation-flows';
 import type { Creation } from '@/lib/types';
 import { v4 as uuidv4 } from 'uuid';
 import { GradientCard } from './gradient-card';
@@ -27,8 +27,6 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import VideoProgressCard from './video-progress-card';
-
-const POLLING_INTERVAL = 5000;
 
 const formSchema = z.object({
   prompt: z.string().min(10, 'Prompt must be at least 10 characters long.'),
@@ -54,28 +52,24 @@ export default function VideoGenerator() {
   
   const duration = form.watch('duration');
 
-  const updateAndSaveCreations = (creationsToSave: Creation[]) => {
-      try {
-        const existingCreations = localStorage.getItem('wondrAiCreations');
-        const allCreations: Creation[] = existingCreations ? JSON.parse(existingCreations) : [];
+  const loadProcessingVideos = () => {
+    try {
+      const storedCreations = localStorage.getItem('wondrAiCreations');
+      const parsedCreations: Creation[] = storedCreations ? JSON.parse(storedCreations) : [];
+      setProcessingVideos(parsedCreations.filter(c => c.status === 'processing'));
+    } catch (error) {
+      console.error("Failed to load creations:", error);
+    }
+  };
 
-        const updatedCreations = creationsToSave.reduce((acc, current) => {
-            const index = acc.findIndex(c => c.id === current.id);
-            if (index > -1) {
-                acc[index] = { ...acc[index], ...current };
-            } else {
-                acc.unshift(current);
-            }
-            return acc;
-        }, allCreations);
-        
-        localStorage.setItem('wondrAiCreations', JSON.stringify(updatedCreations));
-        window.dispatchEvent(new Event('creations-updated'));
+  useEffect(() => {
+    loadProcessingVideos();
+    window.addEventListener('creations-updated', loadProcessingVideos);
+    return () => {
+      window.removeEventListener('creations-updated', loadProcessingVideos);
+    };
+  }, []);
 
-      } catch (error) {
-        console.error("Failed to update creations in local storage", error);
-      }
-  }
 
   const deleteOldestAndSaveNew = () => {
     if (!pendingCreation) return;
@@ -149,7 +143,6 @@ export default function VideoGenerator() {
         operationId: result.operationId,
       };
 
-      setProcessingVideos(prev => [newCreation, ...prev]);
       saveCreation(newCreation);
       form.reset();
 
@@ -164,47 +157,6 @@ export default function VideoGenerator() {
       setIsGenerating(false);
     }
   };
-
-  useEffect(() => {
-    if (processingVideos.length === 0) return;
-
-    const intervalId = setInterval(async () => {
-      let madeChanges = false;
-      const updatedVideos = [...processingVideos];
-
-      for (let i = 0; i < updatedVideos.length; i++) {
-        const video = updatedVideos[i];
-        if (video.status !== 'processing' || !video.operationId) continue;
-
-        try {
-          const result = await checkVideoGenerationStatus(video.operationId);
-          if (result.done) {
-            madeChanges = true;
-            if (result.videoDataUri) {
-              updatedVideos[i] = { ...video, status: 'completed', dataUrl: result.videoDataUri };
-              toast({ title: 'Video Ready!', description: `Your video "${video.prompt?.substring(0, 20)}..." is complete.` });
-            } else {
-              updatedVideos[i] = { ...video, status: 'failed' };
-              toast({ variant: 'destructive', title: 'Video Failed', description: `Generation failed: ${result.error}` });
-            }
-          }
-        } catch (error) {
-          console.error(`Failed to check status for op ${video.operationId}`, error);
-          updatedVideos[i] = { ...video, status: 'failed' };
-          madeChanges = true;
-        }
-      }
-      
-      if(madeChanges) {
-        const stillProcessing = updatedVideos.filter(v => v.status === 'processing');
-        setProcessingVideos(stillProcessing);
-        updateAndSaveCreations(updatedVideos.filter(v => v.status !== 'processing'));
-      }
-
-    }, POLLING_INTERVAL);
-
-    return () => clearInterval(intervalId);
-  }, [processingVideos, toast]);
   
   return (
     <>
