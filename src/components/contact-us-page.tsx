@@ -343,18 +343,26 @@ export default function ContactUsPage({ onBack }: ContactUsPageProps) {
             description: "Please enter the OTP sent to your phone number.",
           });
         }).catch((error) => {
-          // Error; SMS not sent
           console.error("Error sending OTP:", error);
+          let description = "Failed to send OTP. Please try again.";
+          if (error.code === 'auth/captcha-check-failed') {
+            description = "reCAPTCHA check failed. Make sure 'localhost' is an authorized domain in your Firebase project settings.";
+          } else if (error.code === 'auth/internal-error-encountered') {
+            description = "Internal Firebase error. Please ensure the Phone Number sign-in provider is enabled in the Firebase console and your project is correctly configured."
+          }
           toast({
             title: "Error",
-            description: "Failed to send OTP. Please try again. Make sure your domain is authorized in Firebase.",
+            description: description,
             variant: "destructive",
+            duration: 9000
           });
           // Reset reCAPTCHA
           // @ts-ignore
           window.recaptchaVerifier.render().then((widgetId: any) => {
             // @ts-ignore
-            grecaptcha.reset(widgetId);
+            if (window.grecaptcha) {
+                window.grecaptcha.reset(widgetId);
+            }
           });
         });
     } catch (error: any) {
