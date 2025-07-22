@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useEffect, useState, useCallback } from 'react';
@@ -215,6 +216,8 @@ const CreationCard = ({ creation, onDelete, onUpdate, onSelect }: { creation: Cr
                                 muted
                                 playsInline
                                 className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
+                                onMouseOver={e => e.currentTarget.play()}
+                                onMouseOut={e => e.currentTarget.pause()}
                             />
                         )}
                          <div className="absolute top-1 right-1 bg-black/50 rounded-full p-1">
@@ -222,30 +225,16 @@ const CreationCard = ({ creation, onDelete, onUpdate, onSelect }: { creation: Cr
                         </div>
                     </div>
                 </CardContent>
-                <AnimatePresence>
-                    {isPromptVisible && (
-                        <motion.div
-                            initial={{ opacity: 0, height: 0 }}
-                            animate={{ opacity: 1, height: 'auto' }}
-                            exit={{ opacity: 0, height: 0 }}
-                            className="p-3 text-sm text-muted-foreground border-t"
-                        >
-                            <p className="whitespace-pre-wrap">{creation.prompt}</p>
-                        </motion.div>
-                    )}
-                </AnimatePresence>
                 <CardFooter className="p-2 mt-auto border-t">
                     <div className="flex w-full justify-between items-center">
-                         <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => setIsPromptVisible(!isPromptVisible)}>
+                         <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => onSelect(creation)}>
                             <Eye className="h-4 w-4" />
-                            <span className="sr-only">See Prompt</span>
+                            <span className="sr-only">View Creation</span>
                         </Button>
-                        {isPromptVisible && (
-                             <Button variant="ghost" size="icon" className="h-8 w-8" onClick={handleCopyPrompt}>
-                                {copiedId === creation.id ? <Check className="h-4 w-4 text-green-500"/> : <Copy className="h-4 w-4"/>}
-                                <span className="sr-only">Copy Prompt</span>
-                            </Button>
-                        )}
+                        <Button variant="ghost" size="icon" className="h-8 w-8" onClick={handleCopyPrompt}>
+                            {copiedId === creation.id ? <Check className="h-4 w-4 text-green-500"/> : <Copy className="h-4 w-4"/>}
+                            <span className="sr-only">Copy Prompt</span>
+                        </Button>
                         <Button variant="ghost" size="icon" className="h-8 w-8" onClick={handleDownload}>
                             <Download className="h-4 w-4" />
                             <span className="sr-only">Download</span>
@@ -445,4 +434,6 @@ export default function MyCreations() {
     </div>
   );
 }
+    
+
     
