@@ -5,7 +5,7 @@ import { useEffect, useState, useCallback } from 'react';
 import Image from 'next/image';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardFooter } from '@/components/ui/card';
-import { Trash2, Download, Image as ImageIcon, Video as VideoIcon, Copy, Check, Eye, Sparkles, LoaderCircle, X, Info, AspectRatio } from 'lucide-react';
+import { Trash2, Download, Image as ImageIcon, Video as VideoIcon, Copy, Check, Eye, Sparkles } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import type { Creation } from '@/lib/types';
 import { GradientCard } from '@/components/gradient-card';
@@ -25,17 +25,13 @@ import {
   DialogContent,
   DialogHeader,
   DialogTitle,
-  DialogDescription,
 } from "@/components/ui/dialog"
-import { AnimatePresence, motion } from 'framer-motion';
 import { Skeleton } from './ui/skeleton';
 import { checkVideoGenerationStatus } from '@/ai/flows/video-generation-flows';
-import { Badge } from './ui/badge';
 import { format } from 'date-fns';
-import { Progress } from './ui/progress';
+import VideoProgressCard from './video-progress-card';
 
 const POLLING_INTERVAL = 5000; // 5 seconds
-const ESTIMATED_GENERATION_TIME = 60; // 60 seconds
 
 const GalleryView = ({ creation, isOpen, onClose, onDelete }: { creation: Creation | null, isOpen: boolean, onClose: () => void, onDelete: (id: string) => void }) => {
     const { toast } = useToast();
@@ -135,30 +131,9 @@ const GalleryView = ({ creation, isOpen, onClose, onDelete }: { creation: Creati
 }
 
 
-const CreationCard = ({ creation, onDelete, onUpdate, onSelect }: { creation: Creation, onDelete: (id: string) => void, onUpdate: (id: string, newCreation: Partial<Creation>) => void, onSelect: (creation: Creation) => void }) => {
+const CreationCard = ({ creation, onDelete, onSelect }: { creation: Creation, onDelete: (id: string) => void, onSelect: (creation: Creation) => void }) => {
     const { toast } = useToast();
-    const [isPromptVisible, setIsPromptVisible] = useState(false);
     const [copiedId, setCopiedId] = useState<string | null>(null);
-    const [progress, setProgress] = useState(0);
-
-    const isProcessing = creation.status === 'processing';
-
-    useEffect(() => {
-        if (isProcessing) {
-            setProgress(0);
-            const interval = setInterval(() => {
-                setProgress(prev => {
-                    if (prev >= 99) {
-                        clearInterval(interval);
-                        return 99;
-                    }
-                    return prev + (100 / ESTIMATED_GENERATION_TIME);
-                });
-            }, 1000);
-            return () => clearInterval(interval);
-        }
-    }, [isProcessing]);
-
 
     const handleDownload = async (e: React.MouseEvent) => {
         e.stopPropagation();
@@ -197,53 +172,19 @@ const CreationCard = ({ creation, onDelete, onUpdate, onSelect }: { creation: Cr
         setTimeout(() => setCopiedId(null), 2000);
     };
 
-    if (isProcessing) {
-        return (
-            <GradientCard>
-                <Card className="bg-card/80 backdrop-blur-sm h-full flex flex-col group overflow-hidden">
-                    <CardContent className="p-0 relative">
-                        <div className="aspect-square relative w-full flex flex-col items-center justify-center bg-muted/50 p-4">
-                            <LoaderCircle className="h-8 w-8 animate-spin text-primary" />
-                            <p className="mt-2 text-sm text-muted-foreground">Generating...</p>
-                            <div className="w-full mt-4">
-                                <Progress value={progress} className="h-2" />
-                                <p className="text-xs text-center mt-1 text-muted-foreground">{Math.round(progress)}%</p>
-                            </div>
-                        </div>
-                    </CardContent>
-                    <CardFooter className="p-2 mt-auto border-t">
-                        <p className="text-xs text-muted-foreground truncate px-2">{creation.prompt}</p>
-                    </CardFooter>
-                </Card>
-            </GradientCard>
-        )
-    }
-
     return (
         <GradientCard>
             <Card className="bg-card/80 backdrop-blur-sm h-full flex flex-col group overflow-hidden">
                 <CardContent className="p-0 relative cursor-pointer" onClick={() => onSelect(creation)}>
                     <div className="aspect-square relative w-full">
-                        {creation.type === 'image' ? (
-                             <Image
-                                src={creation.dataUrl || ''}
-                                alt={creation.prompt || 'AI generated image'}
-                                layout="fill"
-                                objectFit="cover"
-                                className="transition-transform duration-300 group-hover:scale-105"
-                                unoptimized
-                            />
-                        ) : (
-                            <video
-                                src={creation.dataUrl}
-                                loop
-                                muted
-                                playsInline
-                                className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
-                                onMouseOver={e => e.currentTarget.play()}
-                                onMouseOut={e => e.currentTarget.pause()}
-                            />
-                        )}
+                         <Image
+                            src={creation.dataUrl || ''}
+                            alt={creation.prompt || 'AI generated image'}
+                            layout="fill"
+                            objectFit="cover"
+                            className="transition-transform duration-300 group-hover:scale-105"
+                            unoptimized
+                        />
                          <div className="absolute top-1 right-1 bg-black/50 rounded-full p-1">
                           {creation.type === 'image' ? <ImageIcon className="h-4 w-4 text-white" /> : <VideoIcon className="h-4 w-4 text-white" />}
                         </div>
@@ -290,7 +231,7 @@ const CreationCard = ({ creation, onDelete, onUpdate, onSelect }: { creation: Cr
     );
 };
 
-const CreationsGrid = ({ creations, onDelete, onUpdate, onSelect }: { creations: Creation[], onDelete: (id: string) => void, onUpdate: (id: string, newCreation: Partial<Creation>) => void, onSelect: (creation: Creation) => void }) => {
+const CreationsGrid = ({ creations, onDelete, onSelect }: { creations: Creation[], onDelete: (id: string) => void, onSelect: (creation: Creation) => void }) => {
     if (creations.length === 0) {
         return (
              <div className="text-center text-muted-foreground py-10">
@@ -300,12 +241,33 @@ const CreationsGrid = ({ creations, onDelete, onUpdate, onSelect }: { creations:
               </div>
         );
     }
+    
+    const completedCreations = creations.filter(c => c.status === 'completed' || !c.status);
+    const processingVideos = creations.filter(c => c.status === 'processing');
 
     return (
-        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
-            {creations.map((creation) => (
-                <CreationCard key={creation.id} creation={creation} onDelete={onDelete} onUpdate={onUpdate} onSelect={onSelect} />
-            ))}
+        <div className="space-y-8">
+            {processingVideos.length > 0 && (
+                <div className="space-y-4">
+                    <h3 className="text-xl font-bold text-center font-headline">Currently Generating</h3>
+                    <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
+                        {processingVideos.map((creation) => (
+                           <VideoProgressCard key={creation.id} creation={creation} />
+                        ))}
+                    </div>
+                </div>
+            )}
+
+            {completedCreations.length > 0 && (
+                 <div className="space-y-4">
+                    {processingVideos.length > 0 && <h3 className="text-xl font-bold text-center font-headline">Completed</h3>}
+                    <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
+                        {completedCreations.map((creation) => (
+                            <CreationCard key={creation.id} creation={creation} onDelete={onDelete} onSelect={onSelect} />
+                        ))}
+                    </div>
+                </div>
+            )}
         </div>
     );
 };
@@ -339,17 +301,27 @@ export default function MyCreations() {
   const [loadingCreations, setLoadingCreations] = useState(true);
   const [selectedCreation, setSelectedCreation] = useState<Creation | null>(null);
 
-  const updateCreation = (id: string, newCreation: Partial<Creation>) => {
+  const updateCreation = useCallback((id: string, newCreation: Partial<Creation>) => {
     try {
         const existingCreations = localStorage.getItem('wondrAiCreations');
         let creations: Creation[] = existingCreations ? JSON.parse(existingCreations) : [];
-        creations = creations.map(c => c.id === id ? { ...c, ...newCreation } : c);
-        localStorage.setItem('wondrAiCreations', JSON.stringify(creations));
-        setCreations(creations); // Update state to re-render
+        let updated = false;
+        creations = creations.map(c => {
+          if (c.id === id) {
+            updated = true;
+            return { ...c, ...newCreation };
+          }
+          return c;
+        });
+
+        if (updated) {
+          localStorage.setItem('wondrAiCreations', JSON.stringify(creations));
+          setCreations(creations); // Update state to re-render
+        }
     } catch (error) {
         console.error("Failed to update creation:", error);
     }
-  }
+  }, []);
 
 
   const loadCreations = useCallback(() => {
@@ -406,7 +378,7 @@ export default function MyCreations() {
     }, POLLING_INTERVAL);
 
     return () => clearInterval(intervalId);
-  }, [creations, toast]);
+  }, [creations, toast, updateCreation]);
 
 
   const handleDelete = (id: string) => {
@@ -446,7 +418,7 @@ export default function MyCreations() {
       {loadingCreations ? (
         <CreationsSkeleton />
       ) : (
-        <CreationsGrid creations={creations} onDelete={handleDelete} onUpdate={updateCreation} onSelect={handleSelectCreation} />
+        <CreationsGrid creations={creations} onDelete={handleDelete} onSelect={handleSelectCreation} />
       )}
 
       <GalleryView 

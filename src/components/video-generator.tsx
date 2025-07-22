@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useForm, type SubmitHandler } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -12,7 +12,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Slider } from '@/components/ui/slider';
 import { useToast } from '@/hooks/use-toast';
-import { startVideoGeneration } from '@/ai/flows/video-generation-flows';
+import { startVideoGeneration, checkVideoGenerationStatus } from '@/ai/flows/video-generation-flows';
 import type { Creation } from '@/lib/types';
 import { v4 as uuidv4 } from 'uuid';
 import { GradientCard } from './gradient-card';
@@ -26,6 +26,9 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import VideoProgressCard from './video-progress-card';
+
+const POLLING_INTERVAL = 5000;
 
 const formSchema = z.object({
   prompt: z.string().min(10, 'Prompt must be at least 10 characters long.'),
@@ -39,6 +42,7 @@ export default function VideoGenerator() {
   const [isGenerating, setIsGenerating] = useState(false);
   const [pendingCreation, setPendingCreation] = useState<Creation | null>(null);
   const [showQuotaDialog, setShowQuotaDialog] = useState(false);
+  const [processingVideos, setProcessingVideos] = useState<Creation[]>([]);
 
   const form = useForm<FormData>({
     resolver: zodResolver(formSchema),
@@ -50,6 +54,29 @@ export default function VideoGenerator() {
   
   const duration = form.watch('duration');
 
+  const updateAndSaveCreations = (creationsToSave: Creation[]) => {
+      try {
+        const existingCreations = localStorage.getItem('wondrAiCreations');
+        const allCreations: Creation[] = existingCreations ? JSON.parse(existingCreations) : [];
+
+        const updatedCreations = creationsToSave.reduce((acc, current) => {
+            const index = acc.findIndex(c => c.id === current.id);
+            if (index > -1) {
+                acc[index] = { ...acc[index], ...current };
+            } else {
+                acc.unshift(current);
+            }
+            return acc;
+        }, allCreations);
+        
+        localStorage.setItem('wondrAiCreations', JSON.stringify(updatedCreations));
+        window.dispatchEvent(new Event('creations-updated'));
+
+      } catch (error) {
+        console.error("Failed to update creations in local storage", error);
+      }
+  }
+
   const deleteOldestAndSaveNew = () => {
     if (!pendingCreation) return;
 
@@ -57,9 +84,9 @@ export default function VideoGenerator() {
       const existingCreations = localStorage.getItem('wondrAiCreations');
       const creations: Creation[] = existingCreations ? JSON.parse(existingCreations) : [];
       if (creations.length > 0) {
-        creations.pop(); // Remove the oldest creation
+        creations.pop();
       }
-      creations.unshift(pendingCreation); // Add the new one
+      creations.unshift(pendingCreation);
       localStorage.setItem('wondrAiCreations', JSON.stringify(creations));
       
       window.dispatchEvent(new Event('creations-updated'));
@@ -122,6 +149,7 @@ export default function VideoGenerator() {
         operationId: result.operationId,
       };
 
+      setProcessingVideos(prev => [newCreation, ...prev]);
       saveCreation(newCreation);
       form.reset();
 
@@ -136,6 +164,47 @@ export default function VideoGenerator() {
       setIsGenerating(false);
     }
   };
+
+  useEffect(() => {
+    if (processingVideos.length === 0) return;
+
+    const intervalId = setInterval(async () => {
+      let madeChanges = false;
+      const updatedVideos = [...processingVideos];
+
+      for (let i = 0; i < updatedVideos.length; i++) {
+        const video = updatedVideos[i];
+        if (video.status !== 'processing' || !video.operationId) continue;
+
+        try {
+          const result = await checkVideoGenerationStatus(video.operationId);
+          if (result.done) {
+            madeChanges = true;
+            if (result.videoDataUri) {
+              updatedVideos[i] = { ...video, status: 'completed', dataUrl: result.videoDataUri };
+              toast({ title: 'Video Ready!', description: `Your video "${video.prompt?.substring(0, 20)}..." is complete.` });
+            } else {
+              updatedVideos[i] = { ...video, status: 'failed' };
+              toast({ variant: 'destructive', title: 'Video Failed', description: `Generation failed: ${result.error}` });
+            }
+          }
+        } catch (error) {
+          console.error(`Failed to check status for op ${video.operationId}`, error);
+          updatedVideos[i] = { ...video, status: 'failed' };
+          madeChanges = true;
+        }
+      }
+      
+      if(madeChanges) {
+        const stillProcessing = updatedVideos.filter(v => v.status === 'processing');
+        setProcessingVideos(stillProcessing);
+        updateAndSaveCreations(updatedVideos.filter(v => v.status !== 'processing'));
+      }
+
+    }, POLLING_INTERVAL);
+
+    return () => clearInterval(intervalId);
+  }, [processingVideos, toast]);
   
   return (
     <>
@@ -208,6 +277,17 @@ export default function VideoGenerator() {
             </CardContent>
           </Card>
         </GradientCard>
+
+        {processingVideos.length > 0 && (
+           <div className="space-y-4">
+                <h3 className="text-xl font-bold text-center font-headline">Currently Generating</h3>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    {processingVideos.map(video => (
+                        <VideoProgressCard key={video.id} creation={video} />
+                    ))}
+                </div>
+            </div>
+        )}
       </div>
     </>
   );
