@@ -32,8 +32,10 @@ import { Skeleton } from './ui/skeleton';
 import { checkVideoGenerationStatus } from '@/ai/flows/video-generation-flows';
 import { Badge } from './ui/badge';
 import { format } from 'date-fns';
+import { Progress } from './ui/progress';
 
 const POLLING_INTERVAL = 5000; // 5 seconds
+const ESTIMATED_GENERATION_TIME = 60; // 60 seconds
 
 const GalleryView = ({ creation, isOpen, onClose, onDelete }: { creation: Creation | null, isOpen: boolean, onClose: () => void, onDelete: (id: string) => void }) => {
     const { toast } = useToast();
@@ -137,8 +139,26 @@ const CreationCard = ({ creation, onDelete, onUpdate, onSelect }: { creation: Cr
     const { toast } = useToast();
     const [isPromptVisible, setIsPromptVisible] = useState(false);
     const [copiedId, setCopiedId] = useState<string | null>(null);
+    const [progress, setProgress] = useState(0);
 
     const isProcessing = creation.status === 'processing';
+
+    useEffect(() => {
+        if (isProcessing) {
+            setProgress(0);
+            const interval = setInterval(() => {
+                setProgress(prev => {
+                    if (prev >= 99) {
+                        clearInterval(interval);
+                        return 99;
+                    }
+                    return prev + (100 / ESTIMATED_GENERATION_TIME);
+                });
+            }, 1000);
+            return () => clearInterval(interval);
+        }
+    }, [isProcessing]);
+
 
     const handleDownload = async (e: React.MouseEvent) => {
         e.stopPropagation();
@@ -182,9 +202,13 @@ const CreationCard = ({ creation, onDelete, onUpdate, onSelect }: { creation: Cr
             <GradientCard>
                 <Card className="bg-card/80 backdrop-blur-sm h-full flex flex-col group overflow-hidden">
                     <CardContent className="p-0 relative">
-                        <div className="aspect-square relative w-full flex flex-col items-center justify-center bg-muted/50">
+                        <div className="aspect-square relative w-full flex flex-col items-center justify-center bg-muted/50 p-4">
                             <LoaderCircle className="h-8 w-8 animate-spin text-primary" />
                             <p className="mt-2 text-sm text-muted-foreground">Generating...</p>
+                            <div className="w-full mt-4">
+                                <Progress value={progress} className="h-2" />
+                                <p className="text-xs text-center mt-1 text-muted-foreground">{Math.round(progress)}%</p>
+                            </div>
                         </div>
                     </CardContent>
                     <CardFooter className="p-2 mt-auto border-t">
