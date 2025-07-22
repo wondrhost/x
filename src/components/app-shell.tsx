@@ -16,9 +16,8 @@ import MorePage from './more-page';
 import EmbeddedPage from './embedded-page';
 import { Button } from './ui/button';
 import WelcomePopup from './welcome-popup';
-import ContactUsPage from './contact-us-page';
 
-type Tab = 'image' | 'video' | 'chat' | 'creations' | 'settings' | 'more' | 'shop' | 'prompts' | 'donate' | 'background-remover' | 'contact-us';
+type Tab = 'image' | 'video' | 'chat' | 'creations' | 'settings' | 'more' | 'shop' | 'prompts' | 'donate' | 'background-remover';
 
 const tabs = [
   { id: 'image', label: 'Image', icon: Image },
@@ -61,7 +60,7 @@ export default function AppShell() {
   const getTabFromHash = useCallback((): Tab => {
     if (typeof window === 'undefined') return 'image';
     const hash = window.location.hash.substring(1);
-    const allTabs: Tab[] = ['image', 'video', 'chat', 'creations', 'settings', 'more', 'shop', 'prompts', 'donate', 'background-remover', 'contact-us'];
+    const allTabs: Tab[] = ['image', 'video', 'chat', 'creations', 'settings', 'more', 'shop', 'prompts', 'donate', 'background-remover'];
     const isValidTab = allTabs.some(t => t === hash);
     return isValidTab ? (hash as Tab) : 'image';
   }, []);
@@ -114,16 +113,14 @@ export default function AppShell() {
         return <EmbeddedPage url="https://razorpay.me/@wondrkart" title="Donate" onBack={() => handleTabClick('more')} />;
       case 'background-remover':
         return <EmbeddedPage url="https://studio--wonder-bg-eraser.us-central1.hosted.app/" title="Background Remover" onBack={() => handleTabClick('more')} />;
-      case 'contact-us':
-        return <ContactUsPage onBack={() => handleTabClick('more')} />;
       default:
         return <div className="p-4 md:p-6"><ImageGenerator /></div>;
     }
   };
 
   const isMainView = mainTabs.some(tab => tab.id === activeTab);
-  const showHeader = activeTab !== 'chat' && !['shop', 'prompts', 'donate', 'background-remover', 'contact-us'].includes(activeTab);
-  const showNav = !['shop', 'prompts', 'donate', 'background-remover', 'contact-us'].includes(activeTab);
+  const showHeader = activeTab !== 'chat' && !['shop', 'prompts', 'donate', 'background-remover'].includes(activeTab);
+  const showNav = !['shop', 'prompts', 'donate', 'background-remover'].includes(activeTab);
 
 
   return (
