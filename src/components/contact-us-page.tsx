@@ -358,12 +358,16 @@ export default function ContactUsPage({ onBack }: ContactUsPageProps) {
           });
           // Reset reCAPTCHA
           // @ts-ignore
-          window.recaptchaVerifier.render().then((widgetId: any) => {
+          if(window.recaptchaVerifier) {
             // @ts-ignore
-            if (window.grecaptcha) {
-                window.grecaptcha.reset(widgetId);
-            }
-          });
+            window.recaptchaVerifier.render().then((widgetId: any) => {
+              // @ts-ignore
+              if (window.grecaptcha) {
+                  // @ts-ignore
+                  window.grecaptcha.reset(widgetId);
+              }
+            });
+          }
         });
     } catch (error: any) {
       console.error("Firebase error:", error);
