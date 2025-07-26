@@ -37,7 +37,7 @@ const LanguageSelect = ({ field, languages, placeholder, isLoading }: any) => (
     </FormControl>
     <SelectContent>
       {Object.entries(languages).map(([code, name]) => (
-        <SelectItem key={`${code}-${name}`} value={name as string}>
+        <SelectItem key={name as string} value={name as string}>
           {name as string}
         </SelectItem>
       ))}
@@ -57,9 +57,20 @@ export default function TranslateTextGenerator({ onBack }: TranslateTextGenerato
     async function fetchLanguages() {
       try {
         const supportedLangs = await getSupportedLanguages();
-        // The API provides 'auto' for auto-detect, which we don't want to show as a target language
-        const { auto, ...rest } = supportedLangs as any;
-        setLanguages(rest);
+        
+        // The API provides 'auto' and some duplicate names (e.g. 'Hebrew' for 'he' and 'iw').
+        // We filter these out to prevent errors and provide a cleaner list.
+        const uniqueLangs: Record<string, string> = {};
+        const seenNames = new Set();
+
+        for (const [code, name] of Object.entries(supportedLangs)) {
+            if (code !== 'auto' && !seenNames.has(name)) {
+                uniqueLangs[code] = name as string;
+                seenNames.add(name);
+            }
+        }
+        
+        setLanguages(uniqueLangs);
       } catch (error) {
         console.error('Failed to fetch languages:', error);
         toast({ variant: 'destructive', title: 'Error', description: 'Could not load languages.' });
@@ -115,7 +126,7 @@ export default function TranslateTextGenerator({ onBack }: TranslateTextGenerato
 
   const handleDownload = () => {
     if (!translatedText) return;
-    const blob = new Blob([translatedText], { type: 'text/plain' });
+    const blob = new Blob([translatedText], { type: 'text/plain;charset=utf-8' });
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
