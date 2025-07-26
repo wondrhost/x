@@ -5,10 +5,10 @@ import { useState } from 'react';
 import { useForm, type SubmitHandler } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { ArrowLeft, Code2, LoaderCircle, Copy, Check } from 'lucide-react';
+import { ArrowLeft, Code2, LoaderCircle, Copy, Check, Eye } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { useToast } from '@/hooks/use-toast';
 import { generateCode } from '@/ai/flows/code-generation-flow';
@@ -17,6 +17,32 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Prism as SyntaxHighlighter } from 'react-syntax-highlighter';
 import { vscDarkPlus } from 'react-syntax-highlighter/dist/esm/styles/prism';
 import { Skeleton } from './ui/skeleton';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+
+
+const PreviewDialog = ({ code }: { code: string }) => {
+  return (
+    <Dialog>
+      <DialogTrigger asChild>
+        <Button variant="outline"><Eye className="mr-2 h-4 w-4" /> Preview</Button>
+      </DialogTrigger>
+      <DialogContent className="max-w-4xl w-full h-[80vh] flex flex-col p-0">
+        <DialogHeader className="p-4 border-b">
+          <DialogTitle>Code Preview</DialogTitle>
+        </DialogHeader>
+        <div className="flex-1 p-0">
+          <iframe
+            srcDoc={code}
+            title="Code Preview"
+            className="w-full h-full border-0"
+            sandbox="allow-scripts"
+          />
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+};
+
 
 const CodeBlock = ({ language, value }: { language: string; value: string }) => {
   const { toast } = useToast();
@@ -64,7 +90,7 @@ interface CodeGeneratorProps {
 }
 
 const languages = [
-  "JavaScript", "Python", "Java", "HTML", "CSS", "PHP", "SQL", "TypeScript", "Go", "Rust", "Kotlin", "Swift"
+  "HTML", "CSS", "JavaScript", "Python", "Java", "PHP", "SQL", "TypeScript", "Go", "Rust", "Kotlin", "Swift"
 ];
 
 export default function CodeGenerator({ onBack }: CodeGeneratorProps) {
@@ -77,7 +103,7 @@ export default function CodeGenerator({ onBack }: CodeGeneratorProps) {
     resolver: zodResolver(formSchema),
     defaultValues: {
       prompt: '',
-      language: 'JavaScript',
+      language: 'HTML',
     },
   });
 
@@ -196,6 +222,11 @@ export default function CodeGenerator({ onBack }: CodeGeneratorProps) {
               <CardContent>
                 <CodeBlock language={selectedLanguage.toLowerCase()} value={generatedCode} />
               </CardContent>
+              {selectedLanguage.toLowerCase() === 'html' && (
+                 <CardFooter>
+                    <PreviewDialog code={generatedCode} />
+                </CardFooter>
+              )}
             </Card>
           </GradientCard>
         )}
