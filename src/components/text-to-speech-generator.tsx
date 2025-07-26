@@ -13,9 +13,11 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '
 import { useToast } from '@/hooks/use-toast';
 import { textToSpeech } from '@/ai/flows/text-to-speech-flow';
 import { GradientCard } from './gradient-card';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
 const formSchema = z.object({
   text: z.string().min(1, 'Text cannot be empty.').max(500, 'Text cannot exceed 500 characters.'),
+  language: z.enum(['english', 'hindi']),
 });
 
 type FormData = z.infer<typeof formSchema>;
@@ -34,6 +36,7 @@ export default function TextToSpeechGenerator({ onBack }: TextToSpeechGeneratorP
     resolver: zodResolver(formSchema),
     defaultValues: {
       text: '',
+      language: 'english',
     },
   });
 
@@ -41,7 +44,7 @@ export default function TextToSpeechGenerator({ onBack }: TextToSpeechGeneratorP
     setIsGenerating(true);
     setGeneratedAudio(null);
     try {
-      const result = await textToSpeech(data.text);
+      const result = await textToSpeech({ text: data.text, language: data.language });
       setGeneratedAudio(result.audioDataUri);
     } catch (error) {
       console.error('Text to speech error:', error);
@@ -90,6 +93,26 @@ export default function TextToSpeechGenerator({ onBack }: TextToSpeechGeneratorP
                     <CardContent>
                         <Form {...form}>
                             <form onSubmit={form.handleSubmit(handleGenerate)} className="space-y-4">
+                            <FormField
+                                control={form.control}
+                                name="language"
+                                render={({ field }) => (
+                                <FormItem>
+                                    <FormLabel>Language</FormLabel>
+                                    <Select onValueChange={field.onChange} defaultValue={field.value}>
+                                    <FormControl>
+                                        <SelectTrigger>
+                                        <SelectValue placeholder="Select a language" />
+                                        </SelectTrigger>
+                                    </FormControl>
+                                    <SelectContent>
+                                        <SelectItem value="english">English</SelectItem>
+                                        <SelectItem value="hindi">Hindi</SelectItem>
+                                    </SelectContent>
+                                    </Select>
+                                </FormItem>
+                                )}
+                            />
                             <FormField
                                 control={form.control}
                                 name="text"
