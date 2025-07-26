@@ -3,9 +3,9 @@
 
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from './ui/card';
 import { GradientCard } from './gradient-card';
-import { ShoppingBag, BrainCircuit, Heart, ChevronRight, Eraser, AudioLines, Languages } from 'lucide-react';
+import { ShoppingBag, BrainCircuit, Heart, ChevronRight, Eraser, AudioLines, Languages, Code2 } from 'lucide-react';
 
-type TabId = 'shop' | 'prompts' | 'donate' | 'background-remover' | 'text-to-speech' | 'translate-text';
+type TabId = 'shop' | 'prompts' | 'donate' | 'background-remover' | 'text-to-speech' | 'translate-text' | 'code-generator';
 
 const menuItems: { id: TabId; title: string; description: string; icon: React.ElementType; color: string }[] = [
   {
@@ -49,6 +49,13 @@ const menuItems: { id: TabId; title: string; description: string; icon: React.El
     description: 'Translate text between languages',
     icon: Languages,
     color: 'text-teal-500',
+  },
+  {
+    id: 'code-generator',
+    title: 'Coding AI',
+    description: 'Generate code in any language',
+    icon: Code2,
+    color: 'text-indigo-500',
   },
 ];
 
