@@ -37,7 +37,7 @@ const LanguageSelect = ({ field, languages, placeholder, isLoading }: any) => (
     </FormControl>
     <SelectContent>
       {Object.entries(languages).map(([code, name]) => (
-        <SelectItem key={code} value={name as string}>
+        <SelectItem key={`${code}-${name}`} value={name as string}>
           {name as string}
         </SelectItem>
       ))}
