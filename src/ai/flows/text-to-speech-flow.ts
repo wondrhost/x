@@ -53,6 +53,13 @@ const textToSpeechFlow = ai.defineFlow(
   async ({ text }) => {
     const voiceName = 'Algenib'; // Defaulting to a supported English voice
 
+    // Sanitize text to remove characters that might cause TTS to fail
+    const sanitizedText = text.replace(/[^\w\s.,!?-]/g, '');
+
+    if (!sanitizedText.trim()) {
+        throw new Error("Input text is empty or contains only unsupported characters.");
+    }
+
     const { media } = await ai.generate({
       model: 'googleai/gemini-2.5-flash-preview-tts',
       config: {
@@ -63,7 +70,7 @@ const textToSpeechFlow = ai.defineFlow(
           },
         },
       },
-      prompt: text,
+      prompt: sanitizedText,
     });
 
     if (!media?.url) {
