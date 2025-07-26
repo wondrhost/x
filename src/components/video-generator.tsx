@@ -118,13 +118,19 @@ export default function VideoGenerator() {
       } else {
         throw new Error('Failed to start video generation.');
       }
-    } catch (error) {
+    } catch (error: any) {
       console.error('Video generation error:', error);
-      toast({
-        variant: 'destructive',
-        title: 'Error',
-        description: 'Failed to start video generation. This can be due to high demand. Please try again later.',
-      });
+      
+      const errorMessage = error.message || '';
+      if (errorMessage.toLowerCase().includes('quota')) {
+        setShowQuotaDialog(true);
+      } else {
+         toast({
+          variant: 'destructive',
+          title: 'Error',
+          description: 'Failed to start video generation. This can be due to high demand. Please try again later.',
+        });
+      }
     } finally {
       setIsGenerating(false);
     }
@@ -137,7 +143,7 @@ export default function VideoGenerator() {
             <AlertDialogHeader>
                 <AlertDialogTitle>Daily Limit Reached</AlertDialogTitle>
                 <AlertDialogDescription>
-                You have already generated one video today. Please come back tomorrow to generate another one.
+                You have already generated one video today, or the service is at its daily capacity. Please come back tomorrow to generate another one.
                 </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>
