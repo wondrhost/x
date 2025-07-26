@@ -3,9 +3,9 @@
 
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from './ui/card';
 import { GradientCard } from './gradient-card';
-import { ShoppingBag, BrainCircuit, Heart, ChevronRight, Eraser, AudioLines } from 'lucide-react';
+import { ShoppingBag, BrainCircuit, Heart, ChevronRight, Eraser, AudioLines, Languages } from 'lucide-react';
 
-type TabId = 'shop' | 'prompts' | 'donate' | 'background-remover' | 'text-to-speech';
+type TabId = 'shop' | 'prompts' | 'donate' | 'background-remover' | 'text-to-speech' | 'translate-text';
 
 const menuItems: { id: TabId; title: string; description: string; icon: React.ElementType; color: string }[] = [
   {
@@ -42,6 +42,13 @@ const menuItems: { id: TabId; title: string; description: string; icon: React.El
     description: 'Convert text into audio',
     icon: AudioLines,
     color: 'text-purple-500',
+  },
+   {
+    id: 'translate-text',
+    title: 'Translate Text',
+    description: 'Translate text between languages',
+    icon: Languages,
+    color: 'text-teal-500',
   },
 ];
 
