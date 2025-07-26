@@ -16,6 +16,8 @@ import MorePage from './more-page';
 import EmbeddedPage from './embedded-page';
 import { Button } from './ui/button';
 import WelcomePopup from './welcome-popup';
+import FollowGatePopup from './follow-gate-popup';
+
 
 type Tab = 'image' | 'video' | 'chat' | 'creations' | 'settings' | 'more' | 'shop' | 'prompts' | 'donate' | 'background-remover';
 
@@ -35,18 +37,42 @@ export default function AppShell() {
   const [loading, setLoading] = useState(true);
   const router = useRouter();
   const [showWelcome, setShowWelcome] = useState(false);
+  const [showFollowGate, setShowFollowGate] = useState(false);
 
   useEffect(() => {
     try {
-      const welcomeShown = localStorage.getItem('wondrAiWelcomeShown');
-      if (!welcomeShown) {
-        setShowWelcome(true);
+      const followed = localStorage.getItem('wondrAiFollowed') === 'true';
+      if (!followed) {
+        setShowFollowGate(true);
+      } else {
+        const welcomeShown = localStorage.getItem('wondrAiWelcomeShown');
+        if (!welcomeShown) {
+          setShowWelcome(true);
+        }
       }
     } catch (error) {
       console.error("Could not read from localStorage", error);
+       // Fallback for environments where localStorage is disabled
+      setShowFollowGate(true);
     }
     setLoading(false);
   }, []);
+
+  const handleFollowGateClose = () => {
+    try {
+      localStorage.setItem('wondrAiFollowed', 'true');
+    } catch (error) {
+      console.error("Could not write to localStorage", error);
+    }
+    setShowFollowGate(false);
+
+    // Show welcome popup immediately after follow gate is closed for the first time
+    const welcomeShown = localStorage.getItem('wondrAiWelcomeShown');
+    if (!welcomeShown) {
+      setShowWelcome(true);
+    }
+  };
+
 
   const handleWelcomeClose = () => {
     try {
@@ -84,7 +110,7 @@ export default function AppShell() {
   };
 
   const renderContent = () => {
-    if (loading) {
+    if (loading || showFollowGate) {
       return (
          <div className="space-y-8 p-4 md:p-6">
             <Skeleton className="w-full h-64 rounded-lg" />
@@ -120,12 +146,13 @@ export default function AppShell() {
 
   const isMainView = mainTabs.some(tab => tab.id === activeTab);
   const showHeader = activeTab !== 'chat' && !['shop', 'prompts', 'donate', 'background-remover'].includes(activeTab);
-  const showNav = !['shop', 'prompts', 'donate', 'background-remover'].includes(activeTab);
+  const showNav = !['shop', 'prompts', 'donate', 'background-remover'].includes(activeTab) && !showFollowGate;
 
 
   return (
     <div className="flex flex-col h-screen bg-background">
-      <WelcomePopup isOpen={showWelcome} onClose={handleWelcomeClose} />
+      <FollowGatePopup isOpen={showFollowGate} onClose={handleFollowGateClose} />
+      <WelcomePopup isOpen={showWelcome && !showFollowGate} onClose={handleWelcomeClose} />
       {showHeader && (
         <header className="flex items-center justify-between p-4 border-b">
             <div className="flex items-center gap-2">
