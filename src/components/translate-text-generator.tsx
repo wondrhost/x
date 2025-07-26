@@ -5,7 +5,7 @@ import { useState, useEffect, useMemo } from 'react';
 import { useForm, type SubmitHandler } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { ArrowLeft, Languages, ArrowRightLeft, LoaderCircle, Copy, Check } from 'lucide-react';
+import { ArrowLeft, Languages, ArrowRightLeft, LoaderCircle, Copy, Check, Download } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -113,6 +113,20 @@ export default function TranslateTextGenerator({ onBack }: TranslateTextGenerato
     });
   };
 
+  const handleDownload = () => {
+    if (!translatedText) return;
+    const blob = new Blob([translatedText], { type: 'text/plain' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'translation.txt';
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+    toast({ title: "Downloaded!", description: "The translated text has been downloaded." });
+  };
+
   return (
     <div className="h-full flex flex-col">
       <header className="flex items-center p-4 border-b">
@@ -195,9 +209,14 @@ export default function TranslateTextGenerator({ onBack }: TranslateTextGenerato
                           <Textarea value={isTranslating ? 'Translating...' : translatedText} readOnly rows={5} className="bg-muted"/>
                         </FormControl>
                          {!isTranslating && translatedText && (
-                            <Button type="button" variant="ghost" size="icon" className="absolute top-8 right-2 h-7 w-7" onClick={handleCopy}>
-                                {hasCopied ? <Check className="h-4 w-4 text-green-500"/> : <Copy className="h-4 w-4"/>}
-                            </Button>
+                            <div className="absolute top-8 right-2 flex flex-col gap-1">
+                                <Button type="button" variant="ghost" size="icon" className="h-7 w-7" onClick={handleCopy}>
+                                    {hasCopied ? <Check className="h-4 w-4 text-green-500"/> : <Copy className="h-4 w-4"/>}
+                                </Button>
+                                <Button type="button" variant="ghost" size="icon" className="h-7 w-7" onClick={handleDownload}>
+                                    <Download className="h-4 w-4"/>
+                                </Button>
+                            </div>
                          )}
                       </FormItem>
                   )}
