@@ -1,11 +1,11 @@
 
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useForm, type SubmitHandler } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { ArrowLeft, Code2, LoaderCircle, Copy, Check, Eye } from 'lucide-react';
+import { ArrowLeft, Code2, LoaderCircle, Copy, Check, Eye, Download, Trash2, History } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
@@ -17,8 +17,29 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Prism as SyntaxHighlighter } from 'react-syntax-highlighter';
 import { vscDarkPlus } from 'react-syntax-highlighter/dist/esm/styles/prism';
 import { Skeleton } from './ui/skeleton';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogClose } from '@/components/ui/dialog';
+import { v4 as uuidv4 } from 'uuid';
+import { formatDistanceToNow } from 'date-fns';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 
+
+interface CodeCreation {
+    id: string;
+    prompt: string;
+    language: string;
+    code: string;
+    timestamp: string;
+}
 
 const PreviewDialog = ({ code }: { code: string }) => {
   return (
@@ -55,15 +76,50 @@ const CodeBlock = ({ language, value }: { language: string; value: string }) => 
       setTimeout(() => setHasCopied(false), 2000);
     });
   };
+  
+   const handleDownload = () => {
+    const extensionMap: { [key: string]: string } = {
+      html: 'html',
+      css: 'css',
+      javascript: 'js',
+      python: 'py',
+      java: 'java',
+      php: 'php',
+      sql: 'sql',
+      typescript: 'ts',
+      go: 'go',
+      rust: 'rs',
+      kotlin: 'kt',
+      swift: 'swift',
+    };
+    const extension = extensionMap[language.toLowerCase()] || 'txt';
+    const blob = new Blob([value], { type: 'text/plain;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `wondr-ai-code.${extension}`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+    toast({ title: "Downloaded!", description: "The code has been downloaded." });
+  };
+
 
   return (
     <div className="relative font-sans text-left">
       <div className="flex items-center justify-between bg-zinc-700 px-4 py-1.5 rounded-t-lg">
         <span className="text-xs text-zinc-300">{language || 'code'}</span>
-        <Button variant="ghost" size="icon" className="h-6 w-6 text-zinc-300 hover:bg-zinc-600 hover:text-white" onClick={handleCopy}>
-          {hasCopied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
-          <span className="sr-only">Copy code</span>
-        </Button>
+         <div className="flex items-center gap-1">
+          <Button variant="ghost" size="icon" className="h-6 w-6 text-zinc-300 hover:bg-zinc-600 hover:text-white" onClick={handleCopy}>
+            {hasCopied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
+            <span className="sr-only">Copy code</span>
+          </Button>
+           <Button variant="ghost" size="icon" className="h-6 w-6 text-zinc-300 hover:bg-zinc-600 hover:text-white" onClick={handleDownload}>
+            <Download className="h-4 w-4" />
+            <span className="sr-only">Download code</span>
+          </Button>
+        </div>
       </div>
       <SyntaxHighlighter
         language={language}
@@ -96,8 +152,27 @@ const languages = [
 export default function CodeGenerator({ onBack }: CodeGeneratorProps) {
   const { toast } = useToast();
   const [isGenerating, setIsGenerating] = useState(false);
-  const [generatedCode, setGeneratedCode] = useState<string | null>(null);
-  const [selectedLanguage, setSelectedLanguage] = useState('');
+  const [generatedCode, setGeneratedCode] = useState<CodeCreation | null>(null);
+  const [history, setHistory] = useState<CodeCreation[]>([]);
+
+  useEffect(() => {
+    try {
+        const savedHistory = localStorage.getItem('wondrAiCodeCreations');
+        if (savedHistory) {
+            setHistory(JSON.parse(savedHistory));
+        }
+    } catch(e) {
+        console.error("Failed to load history from localStorage", e);
+    }
+  }, []);
+
+  useEffect(() => {
+    try {
+        localStorage.setItem('wondrAiCodeCreations', JSON.stringify(history));
+    } catch (e) {
+        console.error("Failed to save history to localStorage", e);
+    }
+  }, [history]);
 
   const form = useForm<FormData>({
     resolver: zodResolver(formSchema),
@@ -110,10 +185,17 @@ export default function CodeGenerator({ onBack }: CodeGeneratorProps) {
   const handleGenerate: SubmitHandler<FormData> = async (data) => {
     setIsGenerating(true);
     setGeneratedCode(null);
-    setSelectedLanguage(data.language);
     try {
       const result = await generateCode(data);
-      setGeneratedCode(result.code);
+      const newCreation: CodeCreation = {
+          id: uuidv4(),
+          prompt: data.prompt,
+          language: data.language,
+          code: result.code,
+          timestamp: new Date().toISOString(),
+      };
+      setGeneratedCode(newCreation);
+      setHistory(prev => [newCreation, ...prev]);
     } catch (error) {
       console.error('Code generation error:', error);
       toast({
@@ -125,6 +207,39 @@ export default function CodeGenerator({ onBack }: CodeGeneratorProps) {
       setIsGenerating(false);
     }
   };
+  
+  const deleteFromHistory = (id: string) => {
+    setHistory(prev => prev.filter(item => item.id !== id));
+    toast({ title: "Deleted", description: "Item removed from history." });
+  };
+  
+  const handleDownloadFromHistory = (item: CodeCreation) => {
+     const extensionMap: { [key: string]: string } = {
+      html: 'html',
+      css: 'css',
+      javascript: 'js',
+      python: 'py',
+      java: 'java',
+      php: 'php',
+      sql: 'sql',
+      typescript: 'ts',
+      go: 'go',
+      rust: 'rs',
+      kotlin: 'kt',
+      swift: 'swift',
+    };
+    const extension = extensionMap[item.language.toLowerCase()] || 'txt';
+    const blob = new Blob([item.code], { type: 'text/plain;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `wondr-ai-code-${item.id}.${extension}`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+  };
+
 
   return (
     <div className="h-full flex flex-col">
@@ -136,7 +251,7 @@ export default function CodeGenerator({ onBack }: CodeGeneratorProps) {
         <h1 className="text-xl font-headline font-bold ml-4">Coding AI</h1>
       </header>
 
-      <main className="flex-1 p-4 md:p-6 overflow-y-auto">
+      <main className="flex-1 p-4 md:p-6 overflow-y-auto space-y-8">
         <GradientCard>
           <Card className="bg-card/80 backdrop-blur-sm">
             <CardHeader>
@@ -201,7 +316,7 @@ export default function CodeGenerator({ onBack }: CodeGeneratorProps) {
         </GradientCard>
 
         {isGenerating && (
-            <GradientCard className="mt-8">
+            <GradientCard>
                 <Card className="bg-card/80 backdrop-blur-sm">
                      <CardHeader>
                         <CardTitle className="font-headline">Generating Code...</CardTitle>
@@ -214,19 +329,82 @@ export default function CodeGenerator({ onBack }: CodeGeneratorProps) {
         )}
 
         {generatedCode && !isGenerating && (
-          <GradientCard className="mt-8">
+          <GradientCard>
             <Card className="bg-card/80 backdrop-blur-sm">
               <CardHeader>
                 <CardTitle className="font-headline">Result</CardTitle>
               </CardHeader>
               <CardContent>
-                <CodeBlock language={selectedLanguage.toLowerCase()} value={generatedCode} />
+                <CodeBlock language={generatedCode.language.toLowerCase()} value={generatedCode.code} />
               </CardContent>
-              {selectedLanguage.toLowerCase() === 'html' && (
+              {generatedCode.language.toLowerCase() === 'html' && (
                  <CardFooter>
-                    <PreviewDialog code={generatedCode} />
+                    <PreviewDialog code={generatedCode.code} />
                 </CardFooter>
               )}
+            </Card>
+          </GradientCard>
+        )}
+
+         {history.length > 0 && (
+          <GradientCard>
+            <Card className="bg-card/80 backdrop-blur-sm">
+              <CardHeader>
+                <CardTitle className="font-headline flex items-center gap-2">
+                  <History className="text-primary"/>
+                  History
+                </CardTitle>
+                 <CardDescription>
+                  Your previously generated code snippets.
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                {history.map((item) => (
+                   <Card key={item.id} className="bg-muted/50">
+                     <CardHeader className="p-4">
+                        <CardTitle className="text-base truncate">{item.prompt}</CardTitle>
+                        <CardDescription className="text-xs">
+                           {item.language} - {formatDistanceToNow(new Date(item.timestamp), { addSuffix: true })}
+                        </CardDescription>
+                     </CardHeader>
+                     <CardFooter className="p-4 pt-0 flex justify-end gap-2">
+                        <Dialog>
+                            <DialogTrigger asChild>
+                                <Button variant="outline" size="sm"><Eye className="mr-2 h-4 w-4" /> View</Button>
+                            </DialogTrigger>
+                             <DialogContent className="max-w-4xl w-full h-[80vh] flex flex-col p-0">
+                                <DialogHeader className="p-4 border-b">
+                                  <DialogTitle>View Code</DialogTitle>
+                                  <DialogClose />
+                                </DialogHeader>
+                                <div className="flex-1 overflow-auto">
+                                    <CodeBlock language={item.language.toLowerCase()} value={item.code} />
+                                </div>
+                              </DialogContent>
+                        </Dialog>
+                        <AlertDialog>
+                            <AlertDialogTrigger asChild>
+                                <Button variant="destructive" size="sm"><Trash2 className="mr-2 h-4 w-4" /> Delete</Button>
+                            </AlertDialogTrigger>
+                             <AlertDialogContent>
+                                <AlertDialogHeader>
+                                <AlertDialogTitle>Delete History Item?</AlertDialogTitle>
+                                <AlertDialogDescription>
+                                    This action cannot be undone. Are you sure you want to delete this snippet?
+                                </AlertDialogDescription>
+                                </AlertDialogHeader>
+                                <AlertDialogFooter>
+                                <AlertDialogCancel>Cancel</AlertDialogCancel>
+                                <AlertDialogAction onClick={() => deleteFromHistory(item.id)} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
+                                    Delete
+                                </AlertDialogAction>
+                                </AlertDialogFooter>
+                            </AlertDialogContent>
+                        </AlertDialog>
+                     </CardFooter>
+                   </Card>
+                ))}
+              </CardContent>
             </Card>
           </GradientCard>
         )}
@@ -234,3 +412,5 @@ export default function CodeGenerator({ onBack }: CodeGeneratorProps) {
     </div>
   );
 }
+
+    
