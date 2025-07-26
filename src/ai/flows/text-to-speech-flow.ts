@@ -1,7 +1,7 @@
 
 'use server';
 /**
- * @fileOverview Converts text to speech using a Genkit flow, with language selection.
+ * @fileOverview Converts text to speech using a Genkit flow.
  *
  * - textToSpeech - A function that handles the text-to-speech conversion.
  * - TextToSpeechInput - The input type for the textToSpeech function.
@@ -14,7 +14,6 @@ import wav from 'wav';
 
 const TextToSpeechInputSchema = z.object({
   text: z.string().describe('The text to convert to speech.'),
-  language: z.enum(['english', 'hindi']).describe('The language of the text.'),
 });
 export type TextToSpeechInput = z.infer<typeof TextToSpeechInputSchema>;
 
@@ -51,8 +50,8 @@ const textToSpeechFlow = ai.defineFlow(
     inputSchema: TextToSpeechInputSchema,
     outputSchema: TextToSpeechOutputSchema,
   },
-  async ({ text, language }) => {
-    const voiceName = language === 'hindi' ? 'Chitra' : 'Algenib';
+  async ({ text }) => {
+    const voiceName = 'Algenib'; // Defaulting to a supported English voice
 
     const { media } = await ai.generate({
       model: 'googleai/gemini-2.5-flash-preview-tts',
