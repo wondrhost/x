@@ -20,6 +20,7 @@ const formSchema = z.object({
   topic: z.string().min(1, 'Topic cannot be empty.'),
   contentType: z.string().min(1, 'Please select a content type.'),
   tone: z.string().min(1, 'Please select a tone.'),
+  wordCount: z.coerce.number().optional(),
 });
 
 type FormData = z.infer<typeof formSchema>;
@@ -28,8 +29,15 @@ interface AiWriterProps {
   onBack: () => void;
 }
 
-const contentTypes = ["Ad Copy", "Blog Post Intro", "Marketing Slogan", "Product Description", "Social Media Post"];
+const contentTypes = ["Ad Copy", "Blog Post Intro", "Marketing Slogan", "Product Description", "Social Media Post", "Blog Post"];
 const tones = ["Professional", "Casual", "Witty", "Persuasive", "Informative", "Friendly"];
+const wordCounts = [
+    { value: 0, label: "Any" },
+    { value: 500, label: "500 Words" },
+    { value: 1000, label: "1000 Words" },
+    { value: 1500, label: "1500 Words" },
+    { value: 2000, label: "2000 Words" },
+];
 
 export default function AiWriter({ onBack }: AiWriterProps) {
   const { toast } = useToast();
@@ -44,6 +52,7 @@ export default function AiWriter({ onBack }: AiWriterProps) {
       topic: '',
       contentType: 'Ad Copy',
       tone: 'Professional',
+      wordCount: 0,
     },
   });
 
@@ -178,6 +187,31 @@ export default function AiWriter({ onBack }: AiWriterProps) {
                         )}
                     />
                    </div>
+
+                    <FormField
+                        control={form.control}
+                        name="wordCount"
+                        render={({ field }) => (
+                        <FormItem>
+                            <FormLabel>Word Count</FormLabel>
+                            <Select onValueChange={(value) => field.onChange(Number(value))} defaultValue={String(field.value)}>
+                            <FormControl>
+                                <SelectTrigger>
+                                <SelectValue placeholder="Select word count" />
+                                </SelectTrigger>
+                            </FormControl>
+                            <SelectContent>
+                                {wordCounts.map((count) => (
+                                <SelectItem key={count.value} value={String(count.value)}>
+                                    {count.label}
+                                </SelectItem>
+                                ))}
+                            </SelectContent>
+                            </Select>
+                            <FormMessage />
+                        </FormItem>
+                        )}
+                    />
 
                   <Button type="submit" disabled={isGenerating} className="w-full bg-primary hover:bg-primary/90">
                     {isGenerating ? <LoaderCircle className="mr-2 h-4 w-4 animate-spin" /> : <Sparkles className="mr-2 h-4 w-4" />}

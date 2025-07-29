@@ -14,6 +14,7 @@ const AiWriterInputSchema = z.object({
   topic: z.string().describe("The main topic, product, or idea for the content."),
   contentType: z.string().describe("The type of content to generate (e.g., 'Ad Copy', 'Blog Post Intro', 'Marketing Slogan')."),
   tone: z.string().describe("The desired tone for the content (e.g., 'Professional', 'Witty', 'Casual')."),
+  wordCount: z.number().optional().describe("The desired word count for the generated content."),
 });
 export type AiWriterInput = z.infer<typeof AiWriterInputSchema>;
 
@@ -32,10 +33,17 @@ const generateContentFlow = ai.defineFlow(
     inputSchema: AiWriterInputSchema,
     outputSchema: AiWriterOutputSchema,
   },
-  async ({ topic, contentType, tone }) => {
+  async ({ topic, contentType, tone, wordCount }) => {
+    let wordCountInstruction = '';
+    if (wordCount && wordCount > 0) {
+      wordCountInstruction = `The content should be approximately ${wordCount} words long.`;
+    }
+
     const systemPrompt = `You are an expert copywriter and marketing specialist. Your task is to generate high-quality, engaging content based on the user's request. The content should be tailored to the specified type and tone.
 
 Generate a ${contentType} with a ${tone} tone about the following topic: "${topic}".
+
+${wordCountInstruction}
 
 IMPORTANT:
 - Only provide the generated content.
@@ -44,7 +52,7 @@ IMPORTANT:
     
     const { output } = await ai.generate({
       system: systemPrompt,
-      prompt: `Topic: ${topic}\nContent Type: ${contentType}\nTone: ${tone}`,
+      prompt: `Topic: ${topic}\nContent Type: ${contentType}\nTone: ${tone}\nWord Count: ${wordCount || 'Not specified'}`,
       output: {
         schema: AiWriterOutputSchema,
       }
