@@ -6,10 +6,12 @@ import { Card, CardHeader, CardTitle, CardDescription, CardContent } from './ui/
 import { GradientCard } from './gradient-card';
 import { ShoppingBag, BrainCircuit, Heart, ChevronRight, Eraser, AudioLines, Languages, Code2, PencilLine, Search, Globe } from 'lucide-react';
 import { Input } from './ui/input';
+import { Badge } from './ui/badge';
+import { cn } from '@/lib/utils';
 
 type TabId = 'prompts' | 'donate' | 'background-remover' | 'text-to-speech' | 'translate-text' | 'code-generator' | 'ai-writer' | 'ai-website-builder';
 
-const menuItems: { id: TabId; title: string; description: string; icon: React.ElementType; color: string }[] = [
+const menuItems: { id: TabId; title: string; description: string; icon: React.ElementType; color: string; badge?: string }[] = [
   {
     id: 'prompts',
     title: 'AI Prompts',
@@ -65,6 +67,7 @@ const menuItems: { id: TabId; title: string; description: string; icon: React.El
     description: 'Instantly creating business websites with AI.',
     icon: Globe,
     color: 'text-cyan-500',
+    badge: 'Coming Soon',
   },
 ];
 
@@ -95,11 +98,16 @@ export default function MorePage({ onNavigate }: MorePageProps) {
         </div>
       </div>
       <div className="space-y-4">
-        {filteredMenuItems.map((item) => (
+        {filteredMenuItems.map((item) => {
+          const isComingSoon = item.badge === 'Coming Soon';
+          return (
           <GradientCard key={item.id}>
             <Card 
-              className="bg-card/80 backdrop-blur-sm hover:bg-muted/50 cursor-pointer"
-              onClick={() => onNavigate(item.id)}
+              className={cn(
+                  "bg-card/80 backdrop-blur-sm",
+                  isComingSoon ? "cursor-not-allowed opacity-60" : "hover:bg-muted/50 cursor-pointer"
+              )}
+              onClick={() => !isComingSoon && onNavigate(item.id)}
             >
               <CardContent className="p-4 flex items-center justify-between">
                 <div className="flex items-center gap-4">
@@ -107,15 +115,18 @@ export default function MorePage({ onNavigate }: MorePageProps) {
                      <item.icon className="h-6 w-6" />
                   </div>
                   <div>
-                    <CardTitle className="text-lg font-headline">{item.title}</CardTitle>
+                    <div className="flex items-center gap-2">
+                      <CardTitle className="text-lg font-headline">{item.title}</CardTitle>
+                      {item.badge && <Badge variant="secondary">{item.badge}</Badge>}
+                    </div>
                     <CardDescription>{item.description}</CardDescription>
                   </div>
                 </div>
-                <ChevronRight className="h-5 w-5 text-muted-foreground" />
+                {!isComingSoon && <ChevronRight className="h-5 w-5 text-muted-foreground" />}
               </CardContent>
             </Card>
           </GradientCard>
-        ))}
+        )})}
          {filteredMenuItems.length === 0 && (
             <p className="text-center text-muted-foreground">No tools found for &quot;{searchQuery}&quot;</p>
          )}
