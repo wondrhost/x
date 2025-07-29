@@ -1,9 +1,11 @@
 
 'use client';
 
+import { useState } from 'react';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from './ui/card';
 import { GradientCard } from './gradient-card';
-import { ShoppingBag, BrainCircuit, Heart, ChevronRight, Eraser, AudioLines, Languages, Code2, PencilLine } from 'lucide-react';
+import { ShoppingBag, BrainCircuit, Heart, ChevronRight, Eraser, AudioLines, Languages, Code2, PencilLine, Search } from 'lucide-react';
+import { Input } from './ui/input';
 
 type TabId = 'prompts' | 'donate' | 'background-remover' | 'text-to-speech' | 'translate-text' | 'code-generator' | 'ai-writer';
 
@@ -64,12 +66,29 @@ interface MorePageProps {
 }
 
 export default function MorePage({ onNavigate }: MorePageProps) {
+  const [searchQuery, setSearchQuery] = useState('');
+
+  const filteredMenuItems = menuItems.filter(item =>
+    item.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
+    item.description.toLowerCase().includes(searchQuery.toLowerCase())
+  );
 
   return (
     <div className="space-y-6">
-      <h2 className="text-2xl font-headline font-bold text-center">More Options</h2>
+      <div className="text-center space-y-4">
+        <h2 className="text-2xl font-headline font-bold">More Options</h2>
+         <div className="relative max-w-md mx-auto">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
+            <Input 
+                placeholder="Search tools..."
+                className="pl-10"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+            />
+        </div>
+      </div>
       <div className="space-y-4">
-        {menuItems.map((item) => (
+        {filteredMenuItems.map((item) => (
           <GradientCard key={item.id}>
             <Card 
               className="bg-card/80 backdrop-blur-sm hover:bg-muted/50 cursor-pointer"
@@ -90,6 +109,9 @@ export default function MorePage({ onNavigate }: MorePageProps) {
             </Card>
           </GradientCard>
         ))}
+         {filteredMenuItems.length === 0 && (
+            <p className="text-center text-muted-foreground">No tools found for &quot;{searchQuery}&quot;</p>
+         )}
       </div>
     </div>
   );
