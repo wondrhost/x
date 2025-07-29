@@ -22,7 +22,7 @@ import TranslateTextGenerator from './translate-text-generator';
 import CodeGenerator from './code-generator';
 
 
-type Tab = 'image' | 'video' | 'chat' | 'creations' | 'settings' | 'more' | 'shop' | 'prompts' | 'donate' | 'background-remover' | 'text-to-speech' | 'translate-text' | 'code-generator';
+type Tab = 'image' | 'video' | 'chat' | 'creations' | 'settings' | 'more' | 'prompts' | 'donate' | 'background-remover' | 'text-to-speech' | 'translate-text' | 'code-generator';
 
 const tabs = [
   { id: 'image', label: 'Image', icon: Image },
@@ -89,7 +89,7 @@ export default function AppShell() {
   const getTabFromHash = useCallback((): Tab => {
     if (typeof window === 'undefined') return 'image';
     const hash = window.location.hash.substring(1);
-    const allTabs: Tab[] = ['image', 'video', 'chat', 'creations', 'settings', 'more', 'shop', 'prompts', 'donate', 'background-remover', 'text-to-speech', 'translate-text', 'code-generator'];
+    const allTabs: Tab[] = ['image', 'video', 'chat', 'creations', 'settings', 'more', 'prompts', 'donate', 'background-remover', 'text-to-speech', 'translate-text', 'code-generator'];
     const isValidTab = allTabs.some(t => t === hash);
     return isValidTab ? (hash as Tab) : 'image';
   }, []);
@@ -140,8 +140,6 @@ export default function AppShell() {
         return <TranslateTextGenerator onBack={() => handleTabClick('more')} />;
       case 'code-generator':
         return <CodeGenerator onBack={() => handleTabClick('more')} />;
-      case 'shop':
-        return <EmbeddedPage url="https://wondrkart.in" title="Shop" onBack={() => handleTabClick('more')} />;
       case 'prompts':
         return <EmbeddedPage url="https://prompt.wondrhost.xyz" title="AI Prompts" onBack={() => handleTabClick('more')} />;
       case 'donate':
@@ -154,8 +152,8 @@ export default function AppShell() {
   };
 
   const isMainView = mainTabs.some(tab => tab.id === activeTab);
-  const showHeader = activeTab !== 'chat' && !['shop', 'prompts', 'donate', 'background-remover', 'text-to-speech', 'translate-text', 'code-generator'].includes(activeTab);
-  const showNav = !['shop', 'prompts', 'donate', 'background-remover', 'text-to-speech', 'translate-text', 'code-generator'].includes(activeTab) && !showFollowGate;
+  const showHeader = activeTab !== 'chat' && !['prompts', 'donate', 'background-remover', 'text-to-speech', 'translate-text', 'code-generator'].includes(activeTab);
+  const showNav = !['prompts', 'donate', 'background-remover', 'text-to-speech', 'translate-text', 'code-generator'].includes(activeTab) && !showFollowGate;
 
 
   return (

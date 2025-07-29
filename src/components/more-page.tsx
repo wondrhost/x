@@ -5,16 +5,9 @@ import { Card, CardHeader, CardTitle, CardDescription, CardContent } from './ui/
 import { GradientCard } from './gradient-card';
 import { ShoppingBag, BrainCircuit, Heart, ChevronRight, Eraser, AudioLines, Languages, Code2 } from 'lucide-react';
 
-type TabId = 'shop' | 'prompts' | 'donate' | 'background-remover' | 'text-to-speech' | 'translate-text' | 'code-generator';
+type TabId = 'prompts' | 'donate' | 'background-remover' | 'text-to-speech' | 'translate-text' | 'code-generator';
 
 const menuItems: { id: TabId; title: string; description: string; icon: React.ElementType; color: string }[] = [
-  {
-    id: 'shop',
-    title: 'Shop',
-    description: 'Explore our merchandise',
-    icon: ShoppingBag,
-    color: 'text-green-500',
-  },
   {
     id: 'prompts',
     title: 'AI Prompts',
