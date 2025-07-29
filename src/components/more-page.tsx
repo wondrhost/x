@@ -102,14 +102,16 @@ export default function MorePage({ onNavigate }: MorePageProps) {
           const isComingSoon = item.badge === 'Coming Soon';
           return (
           <GradientCard key={item.id}>
-            <Card 
+            <div 
               className={cn(
-                  "bg-card/80 backdrop-blur-sm",
-                  isComingSoon ? "cursor-not-allowed opacity-60" : "hover:bg-muted/50 cursor-pointer"
+                  "bg-card/80 backdrop-blur-sm rounded-xl",
+                  isComingSoon 
+                    ? "cursor-not-allowed"
+                    : "hover:bg-muted/50 cursor-pointer"
               )}
               onClick={() => !isComingSoon && onNavigate(item.id)}
             >
-              <CardContent className="p-4 flex items-center justify-between">
+              <CardContent className={cn("p-4 flex items-center justify-between", isComingSoon && "opacity-50")}>
                 <div className="flex items-center gap-4">
                   <div className={`p-2 bg-muted rounded-lg ${item.color}`}>
                      <item.icon className="h-6 w-6" />
@@ -117,14 +119,14 @@ export default function MorePage({ onNavigate }: MorePageProps) {
                   <div>
                     <div className="flex items-center gap-2">
                       <CardTitle className="text-lg font-headline">{item.title}</CardTitle>
-                      {item.badge && <Badge variant="secondary">{item.badge}</Badge>}
+                      {item.badge && <Badge variant="outline">{item.badge}</Badge>}
                     </div>
                     <CardDescription>{item.description}</CardDescription>
                   </div>
                 </div>
                 {!isComingSoon && <ChevronRight className="h-5 w-5 text-muted-foreground" />}
               </CardContent>
-            </Card>
+            </div>
           </GradientCard>
         )})}
          {filteredMenuItems.length === 0 && (
