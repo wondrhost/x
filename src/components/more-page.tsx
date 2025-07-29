@@ -4,10 +4,10 @@
 import { useState } from 'react';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from './ui/card';
 import { GradientCard } from './gradient-card';
-import { ShoppingBag, BrainCircuit, Heart, ChevronRight, Eraser, AudioLines, Languages, Code2, PencilLine, Search } from 'lucide-react';
+import { ShoppingBag, BrainCircuit, Heart, ChevronRight, Eraser, AudioLines, Languages, Code2, PencilLine, Search, Globe } from 'lucide-react';
 import { Input } from './ui/input';
 
-type TabId = 'prompts' | 'donate' | 'background-remover' | 'text-to-speech' | 'translate-text' | 'code-generator' | 'ai-writer';
+type TabId = 'prompts' | 'donate' | 'background-remover' | 'text-to-speech' | 'translate-text' | 'code-generator' | 'ai-writer' | 'ai-website-builder';
 
 const menuItems: { id: TabId; title: string; description: string; icon: React.ElementType; color: string }[] = [
   {
@@ -58,6 +58,13 @@ const menuItems: { id: TabId; title: string; description: string; icon: React.El
     description: 'Ad copy, blogs & marketing content',
     icon: PencilLine,
     color: 'text-green-500',
+  },
+  {
+    id: 'ai-website-builder',
+    title: 'AI Website Builder',
+    description: 'Instantly creating business websites with AI.',
+    icon: Globe,
+    color: 'text-cyan-500',
   },
 ];
 

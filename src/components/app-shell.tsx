@@ -23,7 +23,7 @@ import CodeGenerator from './code-generator';
 import AiWriter from './ai-writer';
 
 
-type Tab = 'image' | 'video' | 'chat' | 'creations' | 'settings' | 'more' | 'prompts' | 'donate' | 'background-remover' | 'text-to-speech' | 'translate-text' | 'code-generator' | 'ai-writer';
+type Tab = 'image' | 'video' | 'chat' | 'creations' | 'settings' | 'more' | 'prompts' | 'donate' | 'background-remover' | 'text-to-speech' | 'translate-text' | 'code-generator' | 'ai-writer' | 'ai-website-builder';
 
 const tabs = [
   { id: 'image', label: 'Image', icon: Image },
@@ -90,7 +90,7 @@ export default function AppShell() {
   const getTabFromHash = useCallback((): Tab => {
     if (typeof window === 'undefined') return 'image';
     const hash = window.location.hash.substring(1);
-    const allTabs: Tab[] = ['image', 'video', 'chat', 'creations', 'settings', 'more', 'prompts', 'donate', 'background-remover', 'text-to-speech', 'translate-text', 'code-generator', 'ai-writer'];
+    const allTabs: Tab[] = ['image', 'video', 'chat', 'creations', 'settings', 'more', 'prompts', 'donate', 'background-remover', 'text-to-speech', 'translate-text', 'code-generator', 'ai-writer', 'ai-website-builder'];
     const isValidTab = allTabs.some(t => t === hash);
     return isValidTab ? (hash as Tab) : 'image';
   }, []);
@@ -149,14 +149,16 @@ export default function AppShell() {
         return <EmbeddedPage url="https://razorpay.me/@wondrkart" title="Donate" onBack={() => handleTabClick('more')} />;
       case 'background-remover':
         return <EmbeddedPage url="https://studio--wonder-bg-eraser.us-central1.hosted.app/" title="Background Remover" onBack={() => handleTabClick('more')} />;
+      case 'ai-website-builder':
+        return <EmbeddedPage url="https://wondr-website-builder.us-central1.hosted.app/" title="AI Website Builder" onBack={() => handleTabClick('more')} />;
       default:
         return <div className="p-4 md:p-6"><ImageGenerator /></div>;
     }
   };
 
   const isMainView = mainTabs.some(tab => tab.id === activeTab);
-  const showHeader = activeTab !== 'chat' && !['prompts', 'donate', 'background-remover', 'text-to-speech', 'translate-text', 'code-generator', 'ai-writer'].includes(activeTab);
-  const showNav = !['prompts', 'donate', 'background-remover', 'text-to-speech', 'translate-text', 'code-generator', 'ai-writer'].includes(activeTab) && !showFollowGate;
+  const showHeader = activeTab !== 'chat' && !['prompts', 'donate', 'background-remover', 'text-to-speech', 'translate-text', 'code-generator', 'ai-writer', 'ai-website-builder'].includes(activeTab);
+  const showNav = !['prompts', 'donate', 'background-remover', 'text-to-speech', 'translate-text', 'code-generator', 'ai-writer', 'ai-website-builder'].includes(activeTab) && !showFollowGate;
 
 
   return (
