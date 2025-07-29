@@ -4,14 +4,21 @@
 import { useState } from 'react';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from './ui/card';
 import { GradientCard } from './gradient-card';
-import { ShoppingBag, BrainCircuit, Heart, ChevronRight, Eraser, AudioLines, Languages, Code2, PencilLine, Search, Globe } from 'lucide-react';
+import { ShoppingBag, BrainCircuit, Heart, ChevronRight, Eraser, AudioLines, Languages, Code2, PencilLine, Search, Globe, Scissors } from 'lucide-react';
 import { Input } from './ui/input';
 import { Badge } from './ui/badge';
 import { cn } from '@/lib/utils';
 
-type TabId = 'prompts' | 'donate' | 'background-remover' | 'text-to-speech' | 'translate-text' | 'code-generator' | 'ai-writer' | 'ai-website-builder';
+type TabId = 'prompts' | 'donate' | 'background-remover' | 'text-to-speech' | 'translate-text' | 'code-generator' | 'ai-writer' | 'ai-website-builder' | 'photo-video-editor';
 
 const menuItems: { id: TabId; title: string; description: string; icon: React.ElementType; color: string; badge?: string }[] = [
+  {
+    id: 'photo-video-editor',
+    title: 'Photo & Video Editor',
+    description: 'Advanced tools to edit photo & video',
+    icon: Scissors,
+    color: 'text-red-500',
+  },
   {
     id: 'prompts',
     title: 'AI Prompts',
