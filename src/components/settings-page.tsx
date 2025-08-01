@@ -1,5 +1,5 @@
 
-"use client";
+'use client';
 
 import * as React from 'react';
 import {
@@ -12,6 +12,7 @@ import {
   DatabaseZap,
   Trash2,
   RefreshCw,
+  HelpCircle,
 } from 'lucide-react';
 import {
   Accordion,
@@ -36,7 +37,10 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
-import { unlockFeature } from '@/hooks/use-unlocked-status';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogClose } from '@/components/ui/dialog';
+import { useUnlockedStatus } from '@/hooks/use-unlocked-status';
+import { Input } from './ui/input';
+import { Label } from './ui/label';
 
 const InstagramIcon = (props: React.SVGProps<SVGSVGElement>) => (
   <svg
@@ -133,6 +137,68 @@ const LinkRow = ({
   </Link>
 );
 
+
+const RestorePurchaseDialog = () => {
+  const { toast } = useToast();
+  const [transactionId, setTransactionId] = useState('');
+  const { verifyPurchase } = useUnlockedStatus('videoGenerator');
+
+  const handleVerify = () => {
+    if (!transactionId.trim()) {
+        toast({ variant: 'destructive', title: 'Error', description: 'Please enter a valid Transaction ID.'});
+        return;
+    }
+    const success = verifyPurchase(transactionId);
+    if (success) {
+      toast({
+        title: 'Purchase Verified!',
+        description: 'Video generation has been unlocked.',
+      });
+      setTransactionId('');
+    } else {
+      toast({
+        variant: 'destructive',
+        title: 'Verification Failed',
+        description: 'The transaction ID could not be verified. Please check and try again.',
+      });
+    }
+  };
+
+  return (
+    <Dialog>
+      <DialogTrigger asChild>
+        <Button variant="outline" size="sm">Restore</Button>
+      </DialogTrigger>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>Restore Purchase</DialogTitle>
+        </DialogHeader>
+        <div className="grid gap-4 py-4">
+            <p className="text-sm text-muted-foreground">
+                Enter the Transaction ID / UPI Transaction ID from your payment to restore access to paid features.
+            </p>
+            <div className="grid gap-2">
+                <Label htmlFor="transaction-id">Transaction ID</Label>
+                <Input 
+                    id="transaction-id" 
+                    value={transactionId}
+                    onChange={(e) => setTransactionId(e.target.value)}
+                    placeholder="Enter your Transaction ID"
+                />
+            </div>
+        </div>
+        <DialogFooter>
+            <DialogClose asChild>
+                <Button variant="ghost">Cancel</Button>
+            </DialogClose>
+            <Button onClick={handleVerify}>Verify Purchase</Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+};
+
+
 export default function SettingsPage() {
   const { toast } = useToast();
   const [isAutoSaveEnabled, setIsAutoSaveEnabled] = React.useState(true);
@@ -178,22 +244,6 @@ export default function SettingsPage() {
     }
   };
 
-  const handleRestorePurchases = () => {
-    // This is a mock restore function. 
-    // In a real app, you would verify receipts with a server.
-    const unlocked = unlockFeature('videoGenerator');
-    if (unlocked) {
-        toast({
-            title: 'Purchases Restored!',
-            description: 'Video generation has been unlocked.',
-        });
-    } else {
-        toast({
-            title: 'Nothing to Restore',
-            description: 'No new purchases found to restore.',
-        });
-    }
-  };
 
   return (
     <div className="space-y-6">
@@ -220,7 +270,7 @@ export default function SettingsPage() {
                           <RefreshCw className="h-5 w-5 text-primary" />
                           <span className="font-medium">Restore Purchases</span>
                       </div>
-                      <Button variant="outline" size="sm" onClick={handleRestorePurchases}>Restore</Button>
+                      <RestorePurchaseDialog />
                     </div>
                   </div>
                 </AccordionContent>

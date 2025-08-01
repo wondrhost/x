@@ -5,10 +5,10 @@ import { useState } from 'react';
 import { useForm, type SubmitHandler } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { Clapperboard, Wand2, Info, Lock, Zap } from 'lucide-react';
+import { Clapperboard, Wand2, Info, Lock, Zap, HelpCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Slider } from '@/components/ui/slider';
 import { useToast } from '@/hooks/use-toast';
@@ -18,6 +18,9 @@ import { v4 as uuidv4 } from 'uuid';
 import { GradientCard } from './gradient-card';
 import { useUnlockedStatus } from '@/hooks/use-unlocked-status';
 import Link from 'next/link';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter, DialogClose } from '@/components/ui/dialog';
+import { Input } from './ui/input';
+import { Label } from './ui/label';
 
 const formSchema = z.object({
   script: z.string().min(10, 'Script must be at least 10 characters long.'),
@@ -25,6 +28,65 @@ const formSchema = z.object({
 });
 
 type FormData = z.infer<typeof formSchema>;
+
+
+const VerifyPurchaseDialog = () => {
+    const { toast } = useToast();
+    const [transactionId, setTransactionId] = useState('');
+    const { verifyPurchase } = useUnlockedStatus('videoGenerator');
+
+    const handleVerify = () => {
+        if (!transactionId.trim()) {
+            toast({ variant: 'destructive', title: 'Error', description: 'Please enter a valid Transaction ID.'});
+            return;
+        }
+        const success = verifyPurchase(transactionId);
+        if (success) {
+            toast({
+                title: 'Purchase Verified!',
+                description: 'Video generation has been unlocked.',
+            });
+            setTransactionId('');
+        } else {
+            toast({
+                variant: 'destructive',
+                title: 'Verification Failed',
+                description: 'The transaction ID could not be verified. Please check and try again.',
+            });
+        }
+    };
+    
+    return (
+        <Dialog>
+            <DialogTrigger asChild>
+                <Button variant="link" size="sm" className="text-muted-foreground">Already Paid? Verify Purchase</Button>
+            </DialogTrigger>
+            <DialogContent>
+                <DialogHeader>
+                    <DialogTitle>Verify Your Purchase</DialogTitle>
+                </DialogHeader>
+                <div className="grid gap-4 py-4">
+                    <p className="text-sm text-muted-foreground">
+                        Enter the Transaction ID / UPI Transaction ID from your payment to unlock video generation.
+                    </p>
+                    <div className="grid gap-2">
+                        <Label htmlFor="transaction-id">Transaction ID</Label>
+                        <Input 
+                            id="transaction-id" 
+                            value={transactionId}
+                            onChange={(e) => setTransactionId(e.target.value)}
+                            placeholder="Enter your Transaction ID"
+                        />
+                    </div>
+                </div>
+                <DialogFooter>
+                    <DialogClose asChild><Button variant="ghost">Cancel</Button></DialogClose>
+                    <Button onClick={handleVerify}>Verify</Button>
+                </DialogFooter>
+            </DialogContent>
+        </Dialog>
+    )
+}
 
 const UnlockCard = () => (
     <GradientCard>
@@ -52,6 +114,9 @@ const UnlockCard = () => (
                     </Button>
                 </Link>
             </CardContent>
+            <CardFooter className="justify-center">
+                <VerifyPurchaseDialog />
+            </CardFooter>
         </Card>
     </GradientCard>
 )
