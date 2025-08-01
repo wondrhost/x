@@ -21,6 +21,7 @@ import TextToSpeechGenerator from './text-to-speech-generator';
 import TranslateTextGenerator from './translate-text-generator';
 import CodeGenerator from './code-generator';
 import AiWriter from './ai-writer';
+import PhotoVideoEditor from './photo-video-editor';
 
 
 type Tab = 'image' | 'video' | 'chat' | 'creations' | 'settings' | 'more' | 'prompts' | 'donate' | 'background-remover' | 'text-to-speech' | 'translate-text' | 'code-generator' | 'ai-writer' | 'ai-website-builder' | 'photo-video-editor';
@@ -124,9 +125,9 @@ export default function AppShell() {
     }
     switch (activeTab) {
       case 'image':
-        return <div className="p-4 md:p-6"><ImageGenerator /></div>;
+        return <ImageGenerator />;
       case 'video':
-        return <div className="p-4 md:p-6"><VideoGenerator /></div>;
+        return <VideoGenerator />;
       case 'chat':
         return <AiChat />;
       case 'creations':
@@ -143,6 +144,8 @@ export default function AppShell() {
         return <CodeGenerator onBack={() => handleTabClick('more')} />;
       case 'ai-writer':
         return <AiWriter onBack={() => handleTabClick('more')} />;
+      case 'photo-video-editor':
+        return <PhotoVideoEditor onBack={() => handleTabClick('more')} />;
       case 'prompts':
         return <EmbeddedPage url="https://prompt.wondrhost.xyz" title="AI Prompts" onBack={() => handleTabClick('more')} />;
       case 'donate':
@@ -151,10 +154,8 @@ export default function AppShell() {
         return <EmbeddedPage url="https://studio--wonder-bg-eraser.us-central1.hosted.app/" title="Background Remover" onBack={() => handleTabClick('more')} />;
       case 'ai-website-builder':
         return <EmbeddedPage url="https://wondr-website-builder.us-central1.hosted.app/" title="AI Website Builder" onBack={() => handleTabClick('more')} />;
-      case 'photo-video-editor':
-        return <EmbeddedPage url="https://photo-editor-app.us-central1.hosted.app/" title="Photo & Video Editor" onBack={() => handleTabClick('more')} />;
       default:
-        return <div className="p-4 md:p-6"><ImageGenerator /></div>;
+        return <ImageGenerator />;
     }
   };
 

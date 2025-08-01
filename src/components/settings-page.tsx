@@ -11,6 +11,7 @@ import {
   Save,
   DatabaseZap,
   Trash2,
+  RefreshCw,
 } from 'lucide-react';
 import {
   Accordion,
@@ -35,6 +36,7 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
+import { unlockFeature } from '@/hooks/use-unlocked-status';
 
 const InstagramIcon = (props: React.SVGProps<SVGSVGElement>) => (
   <svg
@@ -176,6 +178,23 @@ export default function SettingsPage() {
     }
   };
 
+  const handleRestorePurchases = () => {
+    // This is a mock restore function. 
+    // In a real app, you would verify receipts with a server.
+    const unlocked = unlockFeature('videoGenerator');
+    if (unlocked) {
+        toast({
+            title: 'Purchases Restored!',
+            description: 'Video generation has been unlocked.',
+        });
+    } else {
+        toast({
+            title: 'Nothing to Restore',
+            description: 'No new purchases found to restore.',
+        });
+    }
+  };
+
   return (
     <div className="space-y-6">
       <h2 className="text-2xl font-headline font-bold text-center">Settings</h2>
@@ -196,6 +215,13 @@ export default function SettingsPage() {
                     <SettingRow icon={Save} title="Auto-save Creations">
                       <Switch checked={isAutoSaveEnabled} onCheckedChange={handleAutoSaveChange}/>
                     </SettingRow>
+                    <div className="flex items-center justify-between p-4">
+                      <div className="flex items-center gap-4">
+                          <RefreshCw className="h-5 w-5 text-primary" />
+                          <span className="font-medium">Restore Purchases</span>
+                      </div>
+                      <Button variant="outline" size="sm" onClick={handleRestorePurchases}>Restore</Button>
+                    </div>
                   </div>
                 </AccordionContent>
               </AccordionItem>
