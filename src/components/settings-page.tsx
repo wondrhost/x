@@ -37,10 +37,6 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogClose, DialogFooter } from '@/components/ui/dialog';
-import { useUnlockedStatus } from '@/hooks/use-unlocked-status';
-import { Input } from './ui/input';
-import { Label } from './ui/label';
 
 const InstagramIcon = (props: React.SVGProps<SVGSVGElement>) => (
   <svg
@@ -137,78 +133,6 @@ const LinkRow = ({
   </Link>
 );
 
-
-const RestorePurchaseDialog = () => {
-  const { toast } = useToast();
-  const [transactionId, setTransactionId] = useState('');
-  const { verifyPurchase, claimedTransactionId } = useUnlockedStatus('videoGenerator');
-  const [isClaimed, setIsClaimed] = useState(false);
-  
-  useEffect(() => {
-    if(claimedTransactionId) {
-        setIsClaimed(true);
-    }
-  }, [claimedTransactionId]);
-
-  const handleVerify = () => {
-    if (isClaimed) return;
-    if (!transactionId.trim()) {
-        toast({ variant: 'destructive', title: 'Error', description: 'Please enter a valid Transaction ID.'});
-        return;
-    }
-    const success = verifyPurchase(transactionId);
-    if (success) {
-      toast({
-        title: 'Purchase Verified!',
-        description: 'Video generation has been unlocked.',
-      });
-      setTransactionId('');
-      setIsClaimed(true);
-    } else {
-      toast({
-        variant: 'destructive',
-        title: 'Verification Failed',
-        description: 'The transaction ID could not be verified. Please check and try again.',
-      });
-    }
-  };
-
-  return (
-    <Dialog>
-      <DialogTrigger asChild>
-        <Button variant="outline" size="sm">Restore</Button>
-      </DialogTrigger>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>Restore Purchase</DialogTitle>
-        </DialogHeader>
-        <div className="grid gap-4 py-4">
-            <p className="text-sm text-muted-foreground">
-                Enter the Transaction ID / UPI Transaction ID from your payment to restore access to paid features.
-            </p>
-            <div className="grid gap-2">
-                <Label htmlFor="transaction-id">Transaction ID</Label>
-                <Input 
-                    id="transaction-id" 
-                    value={isClaimed ? claimedTransactionId || 'Purchase Claimed' : transactionId}
-                    onChange={(e) => setTransactionId(e.target.value)}
-                    placeholder="Enter your Transaction ID"
-                    disabled={isClaimed}
-                />
-            </div>
-        </div>
-        <DialogFooter>
-            <DialogClose asChild>
-                <Button variant="ghost">Cancel</Button>
-            </DialogClose>
-            <Button onClick={handleVerify} disabled={isClaimed}>{isClaimed ? 'Already Claimed' : 'Verify Purchase'}</Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
-  );
-};
-
-
 export default function SettingsPage() {
   const { toast } = useToast();
   const [isAutoSaveEnabled, setIsAutoSaveEnabled] = useState(true);
@@ -276,13 +200,6 @@ export default function SettingsPage() {
                     <SettingRow icon={Save} title="Auto-save Creations">
                       <Switch checked={isAutoSaveEnabled} onCheckedChange={handleAutoSaveChange}/>
                     </SettingRow>
-                    <div className="flex items-center justify-between p-4">
-                      <div className="flex items-center gap-4">
-                          <RefreshCw className="h-5 w-5 text-primary" />
-                          <span className="font-medium">Restore Purchases</span>
-                      </div>
-                      <RestorePurchaseDialog />
-                    </div>
                   </div>
                 </AccordionContent>
               </AccordionItem>
