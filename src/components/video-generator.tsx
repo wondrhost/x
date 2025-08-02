@@ -120,10 +120,14 @@ const UnlockCard = () => (
                     <span className="text-2xl text-muted-foreground line-through">₹99</span> ₹50
                 </p>
                 <p className="text-sm text-primary font-semibold">Limited Time Offer</p>
-                <Link href="https://razorpay.me/@wondrkart" target="_blank" rel="noopener noreferrer">
-                    <Button className="w-full mt-6" size="lg">
+                <div className="my-4 p-2 bg-muted rounded-lg">
+                  <p className="text-sm">Pay using UPI to:</p>
+                  <p className="font-mono text-base text-primary">priyanshu991p@okhdfcbank</p>
+                </div>
+                <Link href="upi://pay?pa=priyanshu991p@okhdfcbank&pn=Wondr%20AI&am=50&cu=INR&tn=Unlock%20Wondr%20AI%20Video%20Generation" target="_blank" rel="noopener noreferrer">
+                    <Button className="w-full mt-2" size="lg">
                         <Zap className="mr-2" />
-                        Unlock Now
+                        Pay Now & Unlock
                     </Button>
                 </Link>
             </CardContent>
