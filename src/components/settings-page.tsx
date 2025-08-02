@@ -141,9 +141,17 @@ const LinkRow = ({
 const RestorePurchaseDialog = () => {
   const { toast } = useToast();
   const [transactionId, setTransactionId] = useState('');
-  const { verifyPurchase } = useUnlockedStatus('videoGenerator');
+  const { verifyPurchase, claimedTransactionId } = useUnlockedStatus('videoGenerator');
+  const [isClaimed, setIsClaimed] = useState(false);
+  
+  useEffect(() => {
+    if(claimedTransactionId) {
+        setIsClaimed(true);
+    }
+  }, [claimedTransactionId]);
 
   const handleVerify = () => {
+    if (isClaimed) return;
     if (!transactionId.trim()) {
         toast({ variant: 'destructive', title: 'Error', description: 'Please enter a valid Transaction ID.'});
         return;
@@ -155,6 +163,7 @@ const RestorePurchaseDialog = () => {
         description: 'Video generation has been unlocked.',
       });
       setTransactionId('');
+      setIsClaimed(true);
     } else {
       toast({
         variant: 'destructive',
@@ -181,9 +190,10 @@ const RestorePurchaseDialog = () => {
                 <Label htmlFor="transaction-id">Transaction ID</Label>
                 <Input 
                     id="transaction-id" 
-                    value={transactionId}
+                    value={isClaimed ? claimedTransactionId || 'Purchase Claimed' : transactionId}
                     onChange={(e) => setTransactionId(e.target.value)}
                     placeholder="Enter your Transaction ID"
+                    disabled={isClaimed}
                 />
             </div>
         </div>
@@ -191,7 +201,7 @@ const RestorePurchaseDialog = () => {
             <DialogClose asChild>
                 <Button variant="ghost">Cancel</Button>
             </DialogClose>
-            <Button onClick={handleVerify}>Verify Purchase</Button>
+            <Button onClick={handleVerify} disabled={isClaimed}>{isClaimed ? 'Already Claimed' : 'Verify Purchase'}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
@@ -225,6 +235,7 @@ export default function SettingsPage() {
   const handleClearData = () => {
     try {
       localStorage.removeItem('wondrAiCreations');
+      localStorage.removeItem('wondrAiUnlockedFeatures');
       localStorage.removeItem('wondrAiConversations');
       localStorage.removeItem('wondrAiChatTermsAccepted');
       window.dispatchEvent(new Event('creations-updated'));

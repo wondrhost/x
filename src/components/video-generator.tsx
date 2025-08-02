@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useForm, type SubmitHandler } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -33,9 +33,18 @@ type FormData = z.infer<typeof formSchema>;
 const VerifyPurchaseDialog = () => {
     const { toast } = useToast();
     const [transactionId, setTransactionId] = useState('');
-    const { verifyPurchase } = useUnlockedStatus('videoGenerator');
+    const { verifyPurchase, claimedTransactionId } = useUnlockedStatus('videoGenerator');
+    const [isClaimed, setIsClaimed] = useState(false);
+
+    useEffect(() => {
+        if (claimedTransactionId) {
+            setIsClaimed(true);
+        }
+    }, [claimedTransactionId]);
 
     const handleVerify = () => {
+        if (isClaimed) return;
+
         if (!transactionId.trim()) {
             toast({ variant: 'destructive', title: 'Error', description: 'Please enter a valid Transaction ID.'});
             return;
@@ -47,6 +56,7 @@ const VerifyPurchaseDialog = () => {
                 description: 'Video generation has been unlocked.',
             });
             setTransactionId('');
+            setIsClaimed(true);
         } else {
             toast({
                 variant: 'destructive',
@@ -73,15 +83,18 @@ const VerifyPurchaseDialog = () => {
                         <Label htmlFor="transaction-id">Transaction ID</Label>
                         <Input 
                             id="transaction-id" 
-                            value={transactionId}
+                            value={isClaimed ? claimedTransactionId || 'Purchase Claimed' : transactionId}
                             onChange={(e) => setTransactionId(e.target.value)}
                             placeholder="Enter your Transaction ID"
+                            disabled={isClaimed}
                         />
                     </div>
                 </div>
                 <DialogFooter>
                     <DialogClose asChild><Button variant="ghost">Cancel</Button></DialogClose>
-                    <Button onClick={handleVerify}>Verify</Button>
+                    <Button onClick={handleVerify} disabled={isClaimed}>
+                        {isClaimed ? 'Already Claimed' : 'Verify'}
+                    </Button>
                 </DialogFooter>
             </DialogContent>
         </Dialog>
