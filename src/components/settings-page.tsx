@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   Palette,
   Info,
@@ -203,7 +203,7 @@ export default function SettingsPage() {
   const { toast } = useToast();
   const [isAutoSaveEnabled, setIsAutoSaveEnabled] = useState(true);
 
-  React.useEffect(() => {
+  useEffect(() => {
     try {
       const savedState = localStorage.getItem('wondrAiAutoSave');
       if (savedState !== null) {
