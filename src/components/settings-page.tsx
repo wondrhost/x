@@ -1,7 +1,7 @@
 
 'use client';
 
-import * as React from 'react';
+import { useState } from 'react';
 import {
   Palette,
   Info,
@@ -201,7 +201,7 @@ const RestorePurchaseDialog = () => {
 
 export default function SettingsPage() {
   const { toast } = useToast();
-  const [isAutoSaveEnabled, setIsAutoSaveEnabled] = React.useState(true);
+  const [isAutoSaveEnabled, setIsAutoSaveEnabled] = useState(true);
 
   React.useEffect(() => {
     try {
