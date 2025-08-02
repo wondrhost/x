@@ -5,6 +5,12 @@ import { useState, useEffect, useCallback } from 'react';
 
 const UNLOCKED_FEATURES_KEY = 'wondrAiUnlockedFeatures';
 
+let unlockCallback: (() => void) | null = null;
+
+const setUnlockCallback = (cb: () => void) => {
+    unlockCallback = cb;
+}
+
 /**
  * A mock function to simulate verifying a transaction ID with a backend.
  * In a real application, this would be an API call.
@@ -45,6 +51,7 @@ export function useUnlockedStatus(featureId: string) {
 
   useEffect(() => {
     checkStatus();
+    setUnlockCallback(checkStatus);
     
     const handleStorageChange = (event: StorageEvent) => {
         if (event.key === UNLOCKED_FEATURES_KEY) {
@@ -55,6 +62,7 @@ export function useUnlockedStatus(featureId: string) {
     window.addEventListener('storage', handleStorageChange);
     return () => {
         window.removeEventListener('storage', handleStorageChange);
+        setUnlockCallback(null);
     };
 
   }, [checkStatus]);
@@ -65,7 +73,6 @@ export function useUnlockedStatus(featureId: string) {
     const isValid = simulateVerification(transactionId);
     if (isValid) {
         unlockFeature(featureId, transactionId);
-        checkStatus(); // Re-check and update the state
         return true;
     }
     return false;
@@ -82,6 +89,9 @@ export function unlockFeature(featureId: string, transactionId: string) {
         localStorage.setItem(UNLOCKED_FEATURES_KEY, JSON.stringify(unlockedFeatures));
         // Dispatch a storage event to notify other tabs/components
         window.dispatchEvent(new StorageEvent('storage', { key: UNLOCKED_FEATURES_KEY }));
+        if (unlockCallback) {
+            unlockCallback();
+        }
         return true;
       }
       return false;

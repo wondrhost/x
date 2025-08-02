@@ -33,14 +33,15 @@ type FormData = z.infer<typeof formSchema>;
 const VerifyPurchaseDialog = () => {
     const { toast } = useToast();
     const [transactionId, setTransactionId] = useState('');
-    const { verifyPurchase, claimedTransactionId } = useUnlockedStatus('videoGenerator');
+    const { verifyPurchase, claimedTransactionId, isUnlocked } = useUnlockedStatus('videoGenerator');
     const [isClaimed, setIsClaimed] = useState(false);
+    const [open, setOpen] = useState(false);
 
     useEffect(() => {
-        if (claimedTransactionId) {
+        if (isUnlocked && claimedTransactionId) {
             setIsClaimed(true);
         }
-    }, [claimedTransactionId]);
+    }, [isUnlocked, claimedTransactionId]);
 
     const handleVerify = () => {
         if (isClaimed) return;
@@ -55,8 +56,7 @@ const VerifyPurchaseDialog = () => {
                 title: 'Purchase Verified!',
                 description: 'Video generation has been unlocked.',
             });
-            setTransactionId('');
-            setIsClaimed(true);
+            setOpen(false); // Close dialog on success
         } else {
             toast({
                 variant: 'destructive',
@@ -67,7 +67,7 @@ const VerifyPurchaseDialog = () => {
     };
     
     return (
-        <Dialog>
+        <Dialog open={open} onOpenChange={setOpen}>
             <DialogTrigger asChild>
                 <Button variant="link" size="sm" className="text-muted-foreground">Already Paid? Verify Purchase</Button>
             </DialogTrigger>
@@ -120,12 +120,8 @@ const UnlockCard = () => (
                     <span className="text-2xl text-muted-foreground line-through">₹99</span> ₹50
                 </p>
                 <p className="text-sm text-primary font-semibold">Limited Time Offer</p>
-                <div className="my-4 p-2 bg-muted rounded-lg">
-                  <p className="text-sm">Pay using UPI to:</p>
-                  <p className="font-mono text-base text-primary">priyanshu991p@okhdfcbank</p>
-                </div>
                 <Link href="upi://pay?pa=priyanshu991p@okhdfcbank&pn=Wondr%20AI&am=50&cu=INR&tn=Unlock%20Wondr%20AI%20Video%20Generation" target="_blank" rel="noopener noreferrer">
-                    <Button className="w-full mt-2" size="lg">
+                    <Button className="w-full mt-4" size="lg">
                         <Zap className="mr-2" />
                         Pay Now & Unlock
                     </Button>
