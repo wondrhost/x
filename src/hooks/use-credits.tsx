@@ -79,13 +79,16 @@ export const CreditsProvider = ({ children }: { children: ReactNode }) => {
 
     const deductCredits = (amount: number): boolean => {
         if (!storageKey) return false;
+        
+        // Ensure credits don't go below zero
         if (credits < amount) {
             return false;
         }
+
         setCredits(prev => {
-            const newTotal = prev - amount;
+            const newTotal = Math.max(0, prev - amount);
             localStorage.setItem(storageKey, String(newTotal));
-            window.dispatchEvent(new StorageEvent('storage', { key: storageKey }));
+            window.dispatchEvent(new StorageEvent('storage', { key: storageKey, newValue: String(newTotal) }));
             return newTotal;
         });
         return true;
