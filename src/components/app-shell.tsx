@@ -3,7 +3,7 @@
 
 import { useEffect, useState, useCallback } from 'react';
 import { motion } from 'framer-motion';
-import { Image, Video, LayoutGrid, Settings, Sparkles, MoreHorizontal, Scissors } from 'lucide-react';
+import { Image, Video, LayoutGrid, Settings, Sparkles, MoreHorizontal, Scissors, User, LogOut } from 'lucide-react';
 import ImageGenerator from '@/components/image-generator';
 import VideoGenerator from '@/components/video-generator';
 import MyCreations from '@/components/my-creations';
@@ -22,6 +22,16 @@ import TranslateTextGenerator from './translate-text-generator';
 import CodeGenerator from './code-generator';
 import AiWriter from './ai-writer';
 import PhotoVideoEditor from './photo-video-editor';
+import { useAuth } from '@/hooks/use-auth';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu"
+import { Avatar, AvatarFallback, AvatarImage } from './ui/avatar';
 
 
 type Tab = 'image' | 'video' | 'chat' | 'creations' | 'settings' | 'more' | 'prompts' | 'donate' | 'background-remover' | 'text-to-speech' | 'translate-text' | 'code-generator' | 'ai-writer' | 'ai-website-builder' | 'photo-video-editor';
@@ -43,6 +53,7 @@ export default function AppShell() {
   const router = useRouter();
   const [showWelcome, setShowWelcome] = useState(false);
   const [showFollowGate, setShowFollowGate] = useState(false);
+  const { user, signOut } = useAuth();
 
   useEffect(() => {
     try {
@@ -191,11 +202,47 @@ export default function AppShell() {
             </motion.div>
                 <h1 className="text-xl font-headline font-bold">Wondr AI</h1>
             </div>
-            {activeTab === 'more' && (
-                <Button variant="ghost" size="icon" onClick={() => handleTabClick('settings')}>
-                    <Settings />
-                </Button>
-            )}
+            <div className="flex items-center gap-2">
+                {user && (
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <Button variant="ghost" className="relative h-8 w-8 rounded-full">
+                        <Avatar className="h-8 w-8">
+                           <AvatarImage src={user.photoURL || undefined} alt={user.displayName || user.email || 'User'} />
+                          <AvatarFallback>
+                            <User />
+                          </AvatarFallback>
+                        </Avatar>
+                      </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent className="w-56" align="end" forceMount>
+                      <DropdownMenuLabel className="font-normal">
+                        <div className="flex flex-col space-y-1">
+                          <p className="text-sm font-medium leading-none">{user.displayName || 'User'}</p>
+                          <p className="text-xs leading-none text-muted-foreground">
+                            {user.email}
+                          </p>
+                        </div>
+                      </DropdownMenuLabel>
+                      <DropdownMenuSeparator />
+                      <DropdownMenuItem onClick={() => handleTabClick('settings')}>
+                        <Settings className="mr-2 h-4 w-4" />
+                        <span>Settings</span>
+                      </DropdownMenuItem>
+                      <DropdownMenuSeparator />
+                      <DropdownMenuItem onClick={signOut}>
+                        <LogOut className="mr-2 h-4 w-4" />
+                        <span>Log out</span>
+                      </DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                )}
+                 {activeTab === 'more' && (
+                    <Button variant="ghost" size="icon" onClick={() => handleTabClick('settings')}>
+                        <Settings />
+                    </Button>
+                )}
+            </div>
         </header>
       )}
 
