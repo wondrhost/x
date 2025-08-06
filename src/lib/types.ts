@@ -12,3 +12,10 @@ export interface Creation {
   status?: 'completed' | 'processing' | 'failed'; // For async operations
   operationId?: string; // To track video generation
 }
+
+export interface CreditPlan {
+    id: string;
+    credits: number;
+    price: number;
+    popular?: boolean;
+}

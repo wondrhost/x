@@ -5,7 +5,7 @@ import { useState, useRef, useEffect } from 'react';
 import { useForm, type SubmitHandler } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { Wand2, Download, Share2, Upload, X } from 'lucide-react';
+import { Wand2, Download, Share2, Upload, X, Diamond } from 'lucide-react';
 import Image from 'next/image';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
@@ -28,7 +28,10 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import { useCredits } from '@/hooks/use-credits';
+import { useRouter } from 'next/navigation';
 
+const IMAGE_GENERATION_COST = 2;
 
 const formSchema = z.object({
   prompt: z.string().min(10, 'Prompt must be at least 10 characters long.'),
@@ -49,6 +52,8 @@ export default function ImageGenerator() {
   const [isAutoSaveEnabled, setIsAutoSaveEnabled] = useState(true);
   const [showQuotaDialog, setShowQuotaDialog] = useState(false);
   const [pendingCreation, setPendingCreation] = useState<Creation | null>(null);
+  const { credits, deductCredits } = useCredits();
+  const router = useRouter();
 
   useEffect(() => {
     try {
@@ -153,6 +158,16 @@ export default function ImageGenerator() {
   };
 
   const handleGenerate: SubmitHandler<FormData> = async (data) => {
+    if (credits < IMAGE_GENERATION_COST) {
+        toast({
+            variant: 'destructive',
+            title: 'Not enough credits',
+            description: `You need ${IMAGE_GENERATION_COST} credits for image generation.`,
+            action: <Button onClick={() => router.push('/#buy-credits')}>Buy Credits</Button>
+        });
+        return;
+    }
+
     setIsGenerating(true);
     setGeneratedImage(null);
     const promptText = data.prompt;
@@ -164,6 +179,7 @@ export default function ImageGenerator() {
     };
 
     try {
+      deductCredits(IMAGE_GENERATION_COST);
       const result = await generateImage(input);
       if (result.imageDataUri) {
         setGeneratedImage(result.imageDataUri);
@@ -245,9 +261,15 @@ export default function ImageGenerator() {
         <GradientCard>
           <Card className="bg-card/80 backdrop-blur-sm">
             <CardHeader>
-              <CardTitle className="font-headline flex items-center gap-2">
-                <Wand2 className="text-primary" />
-                Image Generation
+              <CardTitle className="font-headline flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                    <Wand2 className="text-primary" />
+                    Image Generation
+                </div>
+                <div className="text-sm font-medium text-muted-foreground flex items-center gap-1">
+                    <Diamond className="h-4 w-4 text-yellow-400"/>
+                    <span>{IMAGE_GENERATION_COST} Credits</span>
+                </div>
               </CardTitle>
             </CardHeader>
             <CardContent>

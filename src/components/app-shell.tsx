@@ -3,7 +3,7 @@
 
 import { useEffect, useState, useCallback } from 'react';
 import { motion } from 'framer-motion';
-import { Image, Video, LayoutGrid, Settings, Sparkles, MoreHorizontal, Scissors, User, LogOut } from 'lucide-react';
+import { Image, Video, LayoutGrid, Settings, Sparkles, MoreHorizontal, Scissors, User, LogOut, Diamond } from 'lucide-react';
 import ImageGenerator from '@/components/image-generator';
 import VideoGenerator from '@/components/video-generator';
 import MyCreations from '@/components/my-creations';
@@ -32,9 +32,11 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { Avatar, AvatarFallback, AvatarImage } from './ui/avatar';
+import { useCredits } from '@/hooks/use-credits';
+import BuyCreditsPage from './buy-credits-page';
 
 
-type Tab = 'image' | 'video' | 'chat' | 'creations' | 'settings' | 'more' | 'prompts' | 'donate' | 'background-remover' | 'text-to-speech' | 'translate-text' | 'code-generator' | 'ai-writer' | 'ai-website-builder' | 'photo-video-editor';
+type Tab = 'image' | 'video' | 'chat' | 'creations' | 'settings' | 'more' | 'prompts' | 'donate' | 'background-remover' | 'text-to-speech' | 'translate-text' | 'code-generator' | 'ai-writer' | 'ai-website-builder' | 'photo-video-editor' | 'buy-credits';
 
 const tabs = [
   { id: 'image', label: 'Image', icon: Image },
@@ -54,6 +56,7 @@ export default function AppShell() {
   const [showWelcome, setShowWelcome] = useState(false);
   const [showFollowGate, setShowFollowGate] = useState(false);
   const { user, signOut } = useAuth();
+  const { credits, loading: creditsLoading } = useCredits();
 
   useEffect(() => {
     try {
@@ -102,7 +105,7 @@ export default function AppShell() {
   const getTabFromHash = useCallback((): Tab => {
     if (typeof window === 'undefined') return 'image';
     const hash = window.location.hash.substring(1);
-    const allTabs: Tab[] = ['image', 'video', 'chat', 'creations', 'settings', 'more', 'prompts', 'donate', 'background-remover', 'text-to-speech', 'translate-text', 'code-generator', 'ai-writer', 'ai-website-builder', 'photo-video-editor'];
+    const allTabs: Tab[] = ['image', 'video', 'chat', 'creations', 'settings', 'more', 'prompts', 'donate', 'background-remover', 'text-to-speech', 'translate-text', 'code-generator', 'ai-writer', 'ai-website-builder', 'photo-video-editor', 'buy-credits'];
     const isValidTab = allTabs.some(t => t === hash);
     return isValidTab ? (hash as Tab) : 'image';
   }, []);
@@ -144,9 +147,11 @@ export default function AppShell() {
       case 'creations':
         return <div className="p-4 md:p-6"><MyCreations /></div>;
       case 'settings':
-        return <div className="p-4 md:p-6"><SettingsPage /></div>;
+        return <div className="p-4 md:p-6"><SettingsPage onNavigate={handleTabClick} /></div>;
       case 'more':
         return <div className="p-4 md:p-6"><MorePage onNavigate={handleTabClick} /></div>;
+      case 'buy-credits':
+        return <BuyCreditsPage onBack={() => handleTabClick('settings')} />;
       case 'text-to-speech':
         return <TextToSpeechGenerator onBack={() => handleTabClick('more')} />;
       case 'translate-text':
@@ -171,8 +176,8 @@ export default function AppShell() {
   };
 
   const isMainView = mainTabs.some(tab => tab.id === activeTab);
-  const showHeader = activeTab !== 'chat' && !['prompts', 'donate', 'background-remover', 'text-to-speech', 'translate-text', 'code-generator', 'ai-writer', 'ai-website-builder', 'photo-video-editor'].includes(activeTab);
-  const showNav = !['prompts', 'donate', 'background-remover', 'text-to-speech', 'translate-text', 'code-generator', 'ai-writer', 'ai-website-builder', 'photo-video-editor'].includes(activeTab) && !showFollowGate;
+  const showHeader = activeTab !== 'chat' && !['prompts', 'donate', 'background-remover', 'text-to-speech', 'translate-text', 'code-generator', 'ai-writer', 'ai-website-builder', 'photo-video-editor', 'buy-credits'].includes(activeTab);
+  const showNav = !['prompts', 'donate', 'background-remover', 'text-to-speech', 'translate-text', 'code-generator', 'ai-writer', 'ai-website-builder', 'photo-video-editor', 'buy-credits'].includes(activeTab) && !showFollowGate;
 
 
   return (
@@ -203,6 +208,12 @@ export default function AppShell() {
                 <h1 className="text-xl font-headline font-bold">Wondr AI</h1>
             </div>
             <div className="flex items-center gap-2">
+                 {user && (
+                    <Button variant="outline" size="sm" onClick={() => handleTabClick('buy-credits')}>
+                        <Diamond className="mr-2 h-4 w-4 text-yellow-400" />
+                        {creditsLoading ? <Skeleton className="w-8 h-4" /> : credits}
+                    </Button>
+                 )}
                 {user && (
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild>

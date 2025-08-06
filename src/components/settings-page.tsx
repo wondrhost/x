@@ -16,6 +16,7 @@ import {
   KeyRound,
   LoaderCircle,
   Mail,
+  Diamond,
 } from 'lucide-react';
 import {
   Accordion,
@@ -43,6 +44,7 @@ import {
 import { useAuth } from '@/hooks/use-auth';
 import { Input } from './ui/input';
 import { Label } from './ui/label';
+import { useCredits } from '@/hooks/use-credits';
 
 
 const InstagramIcon = (props: React.SVGProps<SVGSVGElement>) => (
@@ -248,10 +250,14 @@ const AccountSettings = () => {
     );
 }
 
+interface SettingsPageProps {
+  onNavigate: (tabId: 'buy-credits') => void;
+}
 
-export default function SettingsPage() {
+export default function SettingsPage({ onNavigate }: SettingsPageProps) {
   const { toast } = useToast();
   const [isAutoSaveEnabled, setIsAutoSaveEnabled] = useState(true);
+  const { credits } = useCredits();
 
   useEffect(() => {
     try {
@@ -274,7 +280,7 @@ export default function SettingsPage() {
 
   const handleClearData = () => {
     try {
-      // Keep auth related item, but clear the rest
+      // Keep auth & credit related items, but clear the rest
       localStorage.removeItem('wondrAiCreations');
       localStorage.removeItem('wondrAiUnlockedFeatures');
       localStorage.removeItem('wondrAiConversations');
@@ -312,6 +318,23 @@ export default function SettingsPage() {
                 </AccordionTrigger>
                 <AccordionContent>
                   <AccountSettings />
+                </AccordionContent>
+              </AccordionItem>
+              <AccordionItem value="credits">
+                <AccordionTrigger className="px-4">
+                  <div className="flex items-center gap-2">
+                    <Diamond />
+                    <span className="font-headline text-lg">Credits</span>
+                  </div>
+                </AccordionTrigger>
+                <AccordionContent className="px-4 pt-2 pb-4">
+                   <div className="flex items-center justify-between">
+                    <div>
+                      <p className="font-medium">Your Balance</p>
+                      <p className="text-sm text-muted-foreground">{credits} credits available</p>
+                    </div>
+                    <Button onClick={() => onNavigate('buy-credits')}>Buy Credits</Button>
+                  </div>
                 </AccordionContent>
               </AccordionItem>
               <AccordionItem value="general">
@@ -352,7 +375,7 @@ export default function SettingsPage() {
                         <AlertDialogHeader>
                           <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
                           <AlertDialogDescription>
-                            This will delete all creations and chat history from your local browser storage. Your account will not be deleted.
+                            This will delete all creations and chat history from your local browser storage. Your account and credits will not be affected.
                           </AlertDialogDescription>
                         </AlertDialogHeader>
                         <AlertDialogFooter>

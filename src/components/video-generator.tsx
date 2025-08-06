@@ -5,7 +5,7 @@ import { useState, useEffect } from 'react';
 import { useForm, type SubmitHandler } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { Clapperboard, Wand2, Info, Lock, Zap, Mail, CheckCircle, Clock } from 'lucide-react';
+import { Clapperboard, Wand2, Info, Lock, Zap, Mail, CheckCircle, Clock, Diamond } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
@@ -17,10 +17,11 @@ import type { Creation } from '@/lib/types';
 import { v4 as uuidv4 } from 'uuid';
 import { GradientCard } from './gradient-card';
 import { useUnlockedStatus } from '@/hooks/use-unlocked-status';
-import Link from 'next/link';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter, DialogClose } from '@/components/ui/dialog';
 import { Input } from './ui/input';
-import { Label } from './ui/label';
+import { useCredits } from '@/hooks/use-credits';
+import { useRouter } from 'next/navigation';
+
+const VIDEO_GENERATION_COST = 7;
 
 const formSchema = z.object({
   script: z.string().min(10, 'Script must be at least 10 characters long.'),
@@ -107,6 +108,9 @@ export default function VideoGenerator() {
   const { toast } = useToast();
   const [isGenerating, setIsGenerating] = useState(false);
   const { isUnlocked } = useUnlockedStatus('videoGenerator');
+  const { credits, deductCredits } = useCredits();
+  const router = useRouter();
+
 
   const form = useForm<FormData>({
     resolver: zodResolver(formSchema),
@@ -153,9 +157,21 @@ export default function VideoGenerator() {
         });
         return;
     }
+
+    if (credits < VIDEO_GENERATION_COST) {
+        toast({
+            variant: 'destructive',
+            title: 'Not enough credits',
+            description: `You need ${VIDEO_GENERATION_COST} credits for video generation.`,
+            action: <Button onClick={() => router.push('/#buy-credits')}>Buy Credits</Button>
+        });
+        return;
+    }
+
     setIsGenerating(true);
     
     try {
+      deductCredits(VIDEO_GENERATION_COST);
       const result = await startVideoGeneration({ script: data.script, duration: data.duration });
       if (result.operationId) {
         saveCreation(result.operationId, data.script, data.duration);
@@ -169,7 +185,6 @@ export default function VideoGenerator() {
       }
     } catch (error: any) {
       console.error('Video generation error:', error);
-      const errorMessage = error.message || '';
       toast({
         variant: 'destructive',
         title: 'Error',
@@ -193,9 +208,15 @@ export default function VideoGenerator() {
         <GradientCard>
             <Card className="bg-card/80 backdrop-blur-sm">
             <CardHeader>
-                <CardTitle className="font-headline flex items-center gap-2">
-                <Clapperboard className="text-primary" />
-                Video Generation
+                <CardTitle className="font-headline flex items-center justify-between">
+                    <div className='flex items-center gap-2'>
+                        <Clapperboard className="text-primary" />
+                        Video Generation
+                    </div>
+                     <div className="text-sm font-medium text-muted-foreground flex items-center gap-1">
+                        <Diamond className="h-4 w-4 text-yellow-400"/>
+                        <span>{VIDEO_GENERATION_COST} Credits</span>
+                    </div>
                 </CardTitle>
                 <CardDescription className="flex items-start gap-2 pt-2">
                     <Info className="h-4 w-4 mt-1 flex-shrink-0" />
