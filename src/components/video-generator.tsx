@@ -5,7 +5,7 @@ import { useState, useEffect } from 'react';
 import { useForm, type SubmitHandler } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { Clapperboard, Wand2, Info, Lock, Zap, Mail, CheckCircle } from 'lucide-react';
+import { Clapperboard, Wand2, Info, Lock, Zap, Mail, CheckCircle, Clock } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
@@ -33,38 +33,34 @@ type FormData = z.infer<typeof formSchema>;
 const UnlockCard = () => {
     const { toast } = useToast();
     const [email, setEmail] = useState('');
-    const { unlockFeature } = useUnlockedStatus('videoGenerator');
-    const [isSubmitted, setIsSubmitted] = useState(false);
+    const { requestAccess, accessRequested } = useUnlockedStatus('videoGenerator');
 
     const handleRequestAccess = () => {
         if (!email.trim() || !/^\S+@\S+\.\S+$/.test(email)) {
             toast({ variant: 'destructive', title: 'Error', description: 'Please enter a valid email address.'});
             return;
         }
-        // Here you would typically send the email to your backend/waitlist service
-        console.log(`Email submitted for early access: ${email}`);
         
-        unlockFeature();
-        setIsSubmitted(true);
+        requestAccess();
         toast({
             title: 'Request Received!',
-            description: 'You now have early access to video generation.',
+            description: 'You are on the waitlist. Access will be granted in 7-8 hours.',
         });
     };
     
-    if (isSubmitted) {
+    if (accessRequested) {
          return (
              <GradientCard>
                 <Card className="bg-card/80 backdrop-blur-sm">
                     <CardHeader className="text-center items-center">
-                         <div className="mx-auto bg-green-500/10 p-3 rounded-full w-fit">
-                            <div className="bg-green-500/20 p-3 rounded-full w-fit">
-                                <CheckCircle className="h-8 w-8 text-green-500" />
+                         <div className="mx-auto bg-blue-500/10 p-3 rounded-full w-fit">
+                            <div className="bg-blue-500/20 p-3 rounded-full w-fit">
+                                <Clock className="h-8 w-8 text-blue-500" />
                             </div>
                         </div>
-                        <CardTitle className="font-headline mt-4">Access Granted!</CardTitle>
+                        <CardTitle className="font-headline mt-4">You're on the Waitlist!</CardTitle>
                         <CardDescription>
-                            You have been granted early access. Refresh the page if the feature doesn't appear.
+                            You have been added to the early access list. The video generation feature will be automatically unlocked for you in approximately 7-8 hours.
                         </CardDescription>
                     </CardHeader>
                 </Card>

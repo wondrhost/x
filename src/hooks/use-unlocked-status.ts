@@ -4,35 +4,54 @@
 import { useState, useEffect, useCallback } from 'react';
 
 const UNLOCKED_FEATURES_KEY = 'wondrAiUnlockedFeatures';
-
-let unlockCallback: (() => void) | null = null;
-
-const setUnlockCallback = (cb: () => void) => {
-    unlockCallback = cb;
-}
+const WAIT_PERIOD_HOURS = 7; // Wait time in hours
 
 export function useUnlockedStatus(featureId: string) {
   const [isUnlocked, setIsUnlocked] = useState(false);
+  const [accessRequested, setAccessRequested] = useState(false);
 
   const checkStatus = useCallback(() => {
     try {
-      const unlockedFeatures: Record<string, boolean> = JSON.parse(localStorage.getItem(UNLOCKED_FEATURES_KEY) || '{}');
-      const featureIsUnlocked = unlockedFeatures[featureId] === true;
+      const storedData = localStorage.getItem(UNLOCKED_FEATURES_KEY);
+      if (!storedData) {
+        setIsUnlocked(false);
+        setAccessRequested(false);
+        return;
+      }
+
+      const unlockedFeatures: Record<string, { requestTimestamp?: number }> = JSON.parse(storedData);
+      const featureData = unlockedFeatures[featureId];
+
+      if (!featureData || !featureData.requestTimestamp) {
+        setIsUnlocked(false);
+        setAccessRequested(false);
+        return;
+      }
       
+      setAccessRequested(true);
+
+      const now = new Date().getTime();
+      const unlockTime = featureData.requestTimestamp + (WAIT_PERIOD_HOURS * 60 * 60 * 1000);
+      
+      const featureIsUnlocked = now >= unlockTime;
       setIsUnlocked(featureIsUnlocked);
-      return featureIsUnlocked;
 
     } catch (error) {
       console.error("Failed to check unlocked status:", error);
       setIsUnlocked(false);
-      return false;
+      setAccessRequested(false);
     }
   }, [featureId]);
 
+  // Effect to run checkStatus on mount and periodically
   useEffect(() => {
     checkStatus();
-    setUnlockCallback(checkStatus);
     
+    const interval = setInterval(() => {
+        checkStatus();
+    }, 60 * 1000); // Check every minute
+
+    // Also listen for storage changes to sync across tabs
     const handleStorageChange = (event: StorageEvent) => {
         if (event.key === UNLOCKED_FEATURES_KEY) {
             checkStatus();
@@ -40,35 +59,32 @@ export function useUnlockedStatus(featureId: string) {
     };
 
     window.addEventListener('storage', handleStorageChange);
-    return () => {
-        window.removeEventListener('storage', handleStorageChange);
-        setUnlockCallback(null);
-    };
 
+    return () => {
+        clearInterval(interval);
+        window.removeEventListener('storage', handleStorageChange);
+    };
   }, [checkStatus]);
 
-  const unlockFeature = () => {
+  const requestAccess = () => {
      try {
-      const unlockedFeatures: Record<string, boolean> = JSON.parse(localStorage.getItem(UNLOCKED_FEATURES_KEY) || '{}');
-      if (!unlockedFeatures[featureId]) {
-        unlockedFeatures[featureId] = true;
+      const storedData = localStorage.getItem(UNLOCKED_FEATURES_KEY) || '{}';
+      const unlockedFeatures: Record<string, { requestTimestamp?: number }> = JSON.parse(storedData);
+
+      // Only set timestamp if it doesn't exist to prevent overwriting
+      if (!unlockedFeatures[featureId]?.requestTimestamp) {
+        unlockedFeatures[featureId] = {
+            requestTimestamp: new Date().getTime()
+        };
         localStorage.setItem(UNLOCKED_FEATURES_KEY, JSON.stringify(unlockedFeatures));
         
-        // Directly update state and notify other components
+        // Trigger an immediate re-check
         checkStatus();
-        window.dispatchEvent(new StorageEvent('storage', { key: UNLOCKED_FEATURES_KEY }));
-
-        if (unlockCallback) {
-            unlockCallback();
-        }
-        return true;
       }
-      return false;
     } catch (error) {
-      console.error("Failed to unlock feature:", error);
-      return false;
+      console.error("Failed to request access:", error);
     }
   }
   
-  return { isUnlocked, checkStatus, unlockFeature };
+  return { isUnlocked, accessRequested, requestAccess };
 }
