@@ -40,7 +40,14 @@ export const CreditsProvider = ({ children }: { children: ReactNode }) => {
                 localStorage.setItem(storageKey, String(INITIAL_FREE_CREDITS));
                 setCredits(INITIAL_FREE_CREDITS);
             } else {
-                setCredits(parseInt(storedCredits, 10));
+                const balance = parseInt(storedCredits, 10);
+                // Ensure balance is not negative
+                if (balance < 0) {
+                    setCredits(0);
+                    localStorage.setItem(storageKey, '0');
+                } else {
+                    setCredits(balance);
+                }
             }
         } catch (error) {
             console.error("Failed to load credits from localStorage", error);
@@ -80,18 +87,19 @@ export const CreditsProvider = ({ children }: { children: ReactNode }) => {
     const deductCredits = (amount: number): boolean => {
         if (!storageKey) return false;
         
-        // Ensure credits don't go below zero
-        if (credits < amount) {
-            return false;
-        }
-
+        let canDeduct = false;
         setCredits(prev => {
+            if (prev < amount) {
+                canDeduct = false;
+                return prev;
+            }
+            canDeduct = true;
             const newTotal = Math.max(0, prev - amount);
             localStorage.setItem(storageKey, String(newTotal));
             window.dispatchEvent(new StorageEvent('storage', { key: storageKey, newValue: String(newTotal) }));
             return newTotal;
         });
-        return true;
+        return canDeduct;
     };
 
     const value = {

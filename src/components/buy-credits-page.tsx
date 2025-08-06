@@ -90,10 +90,16 @@ export default function BuyCreditsPage({ onBack }: BuyCreditsPageProps) {
             } else {
                 toast({ variant: 'destructive', title: 'Payment Failed', description: 'Payment verification failed. Please contact support.' });
             }
+            setLoadingPlanId(null);
         },
         prefill: {
             name: user?.displayName || '',
             email: user?.email || '',
+        },
+        modal: {
+            ondismiss: function() {
+                setLoadingPlanId(null);
+            }
         },
         theme: {
             color: '#A855F7'
@@ -101,12 +107,21 @@ export default function BuyCreditsPage({ onBack }: BuyCreditsPageProps) {
       };
       // @ts-ignore
       const rzp = new window.Razorpay(options);
+      
+      rzp.on('payment.failed', function (response: any) {
+        toast({
+            variant: 'destructive',
+            title: 'Payment Failed',
+            description: response.error.description || 'An unknown error occurred.',
+        });
+        setLoadingPlanId(null);
+      });
+
       rzp.open();
 
     } catch (error) {
       console.error('Purchase error:', error);
       toast({ variant: 'destructive', title: 'Error', description: 'Something went wrong. Please try again.' });
-    } finally {
       setLoadingPlanId(null);
     }
   };
