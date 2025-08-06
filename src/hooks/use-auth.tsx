@@ -27,7 +27,6 @@ interface AuthContextType {
   signInWithEmail: (email:string, password:string) => Promise<any>;
   updateUserProfile: (profile: { displayName?: string, photoURL?: string }) => Promise<void>;
   sendPasswordReset: () => Promise<void>;
-  deleteUserAccount: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -103,18 +102,6 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       throw error;
     }
   };
-
-  const deleteUserAccount = async () => {
-    if (!auth.currentUser) throw new Error("Not authenticated");
-    try {
-        await deleteUser(auth.currentUser);
-        setUser(null);
-    } catch (error) {
-        console.error("Error deleting user account:", error);
-        throw error as FirebaseError;
-    }
-  };
-
   
   const value = { 
       user, 
@@ -125,7 +112,6 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       signInWithEmail,
       updateUserProfile,
       sendPasswordReset,
-      deleteUserAccount,
   };
 
   return (

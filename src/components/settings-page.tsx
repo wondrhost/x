@@ -15,6 +15,7 @@ import {
   LogOut,
   KeyRound,
   LoaderCircle,
+  Mail,
 } from 'lucide-react';
 import {
   Accordion,
@@ -141,7 +142,7 @@ const LinkRow = ({
 
 
 const AccountSettings = () => {
-    const { user, updateUserProfile, sendPasswordReset, deleteUserAccount, signOut } = useAuth();
+    const { user, updateUserProfile, sendPasswordReset } = useAuth();
     const { toast } = useToast();
     const [displayName, setDisplayName] = useState(user?.displayName || '');
     const [isSaving, setIsSaving] = useState(false);
@@ -172,18 +173,14 @@ const AccountSettings = () => {
             toast({ variant: 'destructive', title: "Error", description: "Failed to send password reset email." });
         }
     }
-
-    const handleDeleteAccount = async () => {
-        try {
-            await deleteUserAccount();
-            toast({ title: "Account Deleted", description: "Your account has been permanently deleted." });
-            // The auth provider will handle redirecting the user out
-        } catch (error) {
-            console.error(error);
-            toast({ variant: 'destructive', title: "Error", description: "Failed to delete account. You may need to sign in again first." });
-        }
-    }
     
+    const handleContactSupportForDeletion = () => {
+        if (!user?.email) return;
+        const subject = encodeURIComponent(`Account Deletion Request - ${user.email}`);
+        const body = encodeURIComponent(`Hello,\n\nPlease delete my account associated with the email address: ${user.email}.\n\nThank you.`);
+        window.location.href = `mailto:wondrai@gmail.com?subject=${subject}&body=${body}`;
+    }
+
     if (!user) return null;
 
     return (
@@ -219,7 +216,7 @@ const AccountSettings = () => {
                  <div className="flex items-center justify-between">
                     <div>
                         <p className="font-medium text-destructive">Delete Account</p>
-                        <p className="text-sm text-destructive/80">Permanently delete your account.</p>
+                        <p className="text-sm text-destructive/80">Request account deletion via email.</p>
                     </div>
                     <AlertDialog>
                       <AlertDialogTrigger asChild>
@@ -229,18 +226,18 @@ const AccountSettings = () => {
                       </AlertDialogTrigger>
                       <AlertDialogContent>
                         <AlertDialogHeader>
-                          <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
+                          <AlertDialogTitle>Request Account Deletion</AlertDialogTitle>
                           <AlertDialogDescription>
-                            This will permanently delete your account and all associated data. This action cannot be undone.
+                            To delete your account, you will be redirected to your email client to send a deletion request to our support team at <strong className="text-foreground">wondrai@gmail.com</strong>.
                           </AlertDialogDescription>
                         </AlertDialogHeader>
                         <AlertDialogFooter>
                           <AlertDialogCancel>Cancel</AlertDialogCancel>
                           <AlertDialogAction
-                            onClick={handleDeleteAccount}
+                            onClick={handleContactSupportForDeletion}
                             className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
                           >
-                            Yes, delete my account
+                            <Mail className="mr-2 h-4 w-4" /> Continue to Email
                           </AlertDialogAction>
                         </AlertDialogFooter>
                       </AlertDialogContent>
