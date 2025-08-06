@@ -50,7 +50,8 @@ export default function BuyCreditsPage({ onBack }: BuyCreditsPageProps) {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           amount: plan.price * 100, // Amount in paise
-          receipt: `receipt_user_${user?.uid}_${plan.id}_${Date.now()}`
+          userId: user?.uid,
+          planId: plan.id,
         }),
       });
 
@@ -66,30 +67,12 @@ export default function BuyCreditsPage({ onBack }: BuyCreditsPageProps) {
         name: 'Wondr AI',
         description: `Purchase ${plan.credits} Credits`,
         order_id: order.id,
-        handler: async function (response: any) {
-            // 3. Verify Payment on server
-            const verifyResponse = await fetch('/api/razorpay', {
-                method: 'PUT',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                    razorpay_order_id: response.razorpay_order_id,
-                    razorpay_payment_id: response.razorpay_payment_id,
-                    razorpay_signature: response.razorpay_signature,
-                }),
+        handler: function (response: any) {
+            // Payment successful, but we wait for webhook for verification
+            toast({
+                title: 'Payment Sent!',
+                description: 'We are confirming your payment. Credits will be added shortly.',
             });
-            
-            const verifyResult = await verifyResponse.json();
-
-            if (verifyResult.verified) {
-                // 4. Add credits to user
-                addCredits(plan.credits);
-                toast({
-                    title: 'Purchase Successful!',
-                    description: `${plan.credits} credits have been added to your account.`,
-                });
-            } else {
-                toast({ variant: 'destructive', title: 'Payment Failed', description: 'Payment verification failed. Please contact support.' });
-            }
             setLoadingPlanId(null);
         },
         prefill: {
@@ -175,7 +158,7 @@ export default function BuyCreditsPage({ onBack }: BuyCreditsPageProps) {
                     <Button 
                         className="w-full" 
                         onClick={() => handlePurchase(plan)}
-                        disabled={loadingPlanId === plan.id || !razorpayLoaded}
+                        disabled={loadingPlanId === plan.id || !razorpayLoaded || !user}
                         variant={plan.popular ? "default" : "outline"}
                     >
                       {loadingPlanId === plan.id ? 'Processing...' : 'Buy Now'}
