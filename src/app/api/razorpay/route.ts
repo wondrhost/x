@@ -2,23 +2,28 @@
 import { NextResponse } from 'next/server';
 import Razorpay from 'razorpay';
 import crypto from 'crypto';
-import dotenv from 'dotenv';
-
-dotenv.config();
-
-const razorpay = new Razorpay({
-    key_id: process.env.RAZORPAY_KEY_ID!,
-    key_secret: process.env.RAZORPAY_KEY_SECRET!,
-});
 
 export async function POST(req: Request) {
     const { amount, currency = 'INR', userId, planId } = await req.json();
+
+    const keyId = process.env.RAZORPAY_KEY_ID;
+    const keySecret = process.env.RAZORPAY_KEY_SECRET;
+
+    if (!keyId || !keySecret) {
+        console.error('Razorpay key ID or secret is not defined in environment variables.');
+        return NextResponse.json({ error: 'Server configuration error.' }, { status: 500 });
+    }
 
     if (!userId || !planId) {
         return NextResponse.json({ error: 'User ID and Plan ID are required' }, { status: 400 });
     }
 
     try {
+        const razorpay = new Razorpay({
+            key_id: keyId,
+            key_secret: keySecret,
+        });
+
         const options = {
             amount: amount, // amount in the smallest currency unit (e.g., paise for INR)
             currency,
