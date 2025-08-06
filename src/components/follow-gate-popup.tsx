@@ -12,8 +12,11 @@ import {
 } from '@/components/ui/dialog';
 import { Button } from './ui/button';
 import Link from 'next/link';
+import { X } from 'lucide-react';
+import { cn } from '@/lib/utils';
+import * as DialogPrimitive from "@radix-ui/react-dialog";
 
-const InstagramIcon = (props: React.SVGProps<SVGSVGElement>) => (
+export const InstagramIcon = (props: React.SVGProps<SVGSVGElement>) => (
   <svg
     xmlns="http://www.w3.org/2000/svg"
     width="24"
@@ -32,7 +35,7 @@ const InstagramIcon = (props: React.SVGProps<SVGSVGElement>) => (
   </svg>
 );
 
-const TelegramIcon = (props: React.SVGProps<SVGSVGElement>) => (
+export const TelegramIcon = (props: React.SVGProps<SVGSVGElement>) => (
   <svg
     xmlns="http://www.w3.org/2000/svg"
     width="24"
@@ -50,7 +53,7 @@ const TelegramIcon = (props: React.SVGProps<SVGSVGElement>) => (
   </svg>
 );
 
-const YouTubeIcon = (props: React.SVGProps<SVGSVGElement>) => (
+export const YouTubeIcon = (props: React.SVGProps<SVGSVGElement>) => (
   <svg
     xmlns="http://www.w3.org/2000/svg"
     width="24"
@@ -135,9 +138,6 @@ declare module "@radix-ui/react-dialog" {
 }
 
 // And update your dialog component to respect it
-import * as DialogPrimitive from "@radix-ui/react-dialog"
-import { X } from "lucide-react"
-import { cn } from "@/lib/utils"
 
 const OriginalDialogContent = React.forwardRef<
   React.ElementRef<typeof DialogPrimitive.Content>,

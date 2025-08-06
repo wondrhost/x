@@ -215,5 +215,5 @@ export default function AuthGate({ children }: { children: ReactNode }) {
     isLoading: isLoading,
   }
 
-  return <LandingPage authModal={<AuthModal {...authModalProps}><span/></AuthModal>} />;
+  return <LandingPage authModal={<AuthModal {...authModalProps}><Button>Get Started <ArrowRight className="ml-2" /></Button></AuthModal>} />;
 }

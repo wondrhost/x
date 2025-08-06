@@ -6,6 +6,9 @@ import { Button } from '@/components/ui/button';
 import { motion } from 'framer-motion';
 import { Sparkles, Image as ImageIcon, Video, Bot, ArrowRight } from 'lucide-react';
 import Image from 'next/image';
+import Link from 'next/link';
+import { InstagramIcon, TelegramIcon, YouTubeIcon } from './follow-gate-popup';
+
 
 const features = [
   {
@@ -23,6 +26,12 @@ const features = [
     title: 'Intelligent AI Chat',
     description: 'Engage in natural conversations, get answers, and brainstorm ideas with our advanced AI assistant.',
   },
+];
+
+const socialLinks = [
+  { name: 'Instagram', href: 'https://Instagram.com/wondrkart67', icon: InstagramIcon },
+  { name: 'Telegram', href: 'https://t.me/wondrkart09', icon: TelegramIcon },
+  { name: 'YouTube', href: 'https://youtube.com/@wondrkart', icon: YouTubeIcon },
 ];
 
 
@@ -104,33 +113,12 @@ export default function LandingPage({ authModal }: { authModal: ReactNode }) {
                             <div className="rounded-xl bg-card/80 backdrop-blur-sm p-6 text-center h-full">
                                 <div className="inline-block p-4 bg-primary/10 rounded-full">
                                     <feature.icon className="h-8 w-8 text-primary" />
-                                _</div>
+                                </div>
                                 <h3 className="mt-4 text-xl font-bold font-headline">{feature.title}</h3>
                                 <p className="mt-2 text-muted-foreground">{feature.description}</p>
                             </div>
                         </motion.div>
                     ))}
-                </div>
-            </div>
-        </section>
-
-        {/* Showcase section */}
-         <section className="py-20">
-            <div className="container mx-auto px-4 md:px-6">
-                <div className="relative rounded-xl overflow-hidden shadow-2xl shadow-primary/20">
-                     <Image
-                        src="https://placehold.co/1200x600.png"
-                        data-ai-hint="futuristic abstract"
-                        alt="Wondr AI Showcase"
-                        width={1200}
-                        height={600}
-                        className="w-full"
-                    />
-                    <div className="absolute inset-0 bg-gradient-to-t from-black/80 to-transparent"></div>
-                    <div className="absolute bottom-0 left-0 p-8 md:p-12 text-white">
-                        <h2 className="text-3xl md:text-4xl font-bold font-headline">See Wondr AI in Action</h2>
-                        <p className="mt-4 max-w-lg text-lg">Explore what's possible and get inspired by creations from our community.</p>
-                    </div>
                 </div>
             </div>
         </section>
@@ -141,7 +129,14 @@ export default function LandingPage({ authModal }: { authModal: ReactNode }) {
             <div className="container mx-auto flex flex-col md:flex-row items-center justify-between p-6 gap-4">
                 <p className="text-sm text-muted-foreground">&copy; {new Date().getFullYear()} Wondr AI. All rights reserved.</p>
                 <div className="flex gap-4">
-                     {authModal}
+                     {socialLinks.map((social) => (
+                        <Link key={social.name} href={social.href} target="_blank" rel="noopener noreferrer">
+                          <Button variant="ghost" size="icon">
+                            <social.icon className="h-5 w-5 text-muted-foreground" />
+                            <span className="sr-only">{social.name}</span>
+                          </Button>
+                        </Link>
+                      ))}
                 </div>
             </div>
        </footer>
