@@ -9,10 +9,14 @@ import {
   signInWithPopup, 
   signOut as firebaseSignOut,
   createUserWithEmailAndPassword,
-  signInWithEmailAndPassword
+  signInWithEmailAndPassword,
+  updateProfile,
+  sendPasswordResetEmail,
+  deleteUser
 } from 'firebase/auth';
 import { auth } from '@/lib/firebase';
 import { Skeleton } from '@/components/ui/skeleton';
+import { FirebaseError } from 'firebase/app';
 
 interface AuthContextType {
   user: User | null;
@@ -21,6 +25,9 @@ interface AuthContextType {
   signOut: () => Promise<void>;
   signUpWithEmail: (email:string, password:string) => Promise<any>;
   signInWithEmail: (email:string, password:string) => Promise<any>;
+  updateUserProfile: (profile: { displayName?: string, photoURL?: string }) => Promise<void>;
+  sendPasswordReset: () => Promise<void>;
+  deleteUserAccount: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -74,8 +81,52 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       console.error("Error signing out: ", error);
     }
   };
+
+  const updateUserProfile = async (profile: { displayName?: string, photoURL?: string }) => {
+    if (!auth.currentUser) throw new Error("Not authenticated");
+    try {
+        await updateProfile(auth.currentUser, profile);
+        // Manually update the user state because onAuthStateChanged might not trigger for profile updates
+        setUser(auth.currentUser);
+    } catch (error) {
+        console.error("Error updating profile:", error);
+        throw error;
+    }
+  };
   
-  const value = { user, loading, signInWithGoogle, signOut, signUpWithEmail, signInWithEmail };
+  const sendPasswordReset = async () => {
+    if (!auth.currentUser?.email) throw new Error("No email found for current user.");
+    try {
+      await sendPasswordResetEmail(auth, auth.currentUser.email);
+    } catch (error) {
+      console.error("Error sending password reset email:", error);
+      throw error;
+    }
+  };
+
+  const deleteUserAccount = async () => {
+    if (!auth.currentUser) throw new Error("Not authenticated");
+    try {
+        await deleteUser(auth.currentUser);
+        setUser(null);
+    } catch (error) {
+        console.error("Error deleting user account:", error);
+        throw error as FirebaseError;
+    }
+  };
+
+  
+  const value = { 
+      user, 
+      loading, 
+      signInWithGoogle, 
+      signOut, 
+      signUpWithEmail, 
+      signInWithEmail,
+      updateUserProfile,
+      sendPasswordReset,
+      deleteUserAccount,
+  };
 
   return (
     <AuthContext.Provider value={value}>

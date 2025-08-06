@@ -11,8 +11,10 @@ import {
   Save,
   DatabaseZap,
   Trash2,
-  RefreshCw,
-  HelpCircle,
+  User,
+  LogOut,
+  KeyRound,
+  LoaderCircle,
 } from 'lucide-react';
 import {
   Accordion,
@@ -37,6 +39,10 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
+import { useAuth } from '@/hooks/use-auth';
+import { Input } from './ui/input';
+import { Label } from './ui/label';
+
 
 const InstagramIcon = (props: React.SVGProps<SVGSVGElement>) => (
   <svg
@@ -133,6 +139,119 @@ const LinkRow = ({
   </Link>
 );
 
+
+const AccountSettings = () => {
+    const { user, updateUserProfile, sendPasswordReset, deleteUserAccount, signOut } = useAuth();
+    const { toast } = useToast();
+    const [displayName, setDisplayName] = useState(user?.displayName || '');
+    const [isSaving, setIsSaving] = useState(false);
+    
+    const handleUpdateProfile = async (e: React.FormEvent) => {
+        e.preventDefault();
+        if (!user || !displayName.trim()) return;
+
+        setIsSaving(true);
+        try {
+            await updateUserProfile({ displayName });
+            toast({ title: "Success", description: "Your profile has been updated." });
+        } catch (error) {
+            console.error(error);
+            toast({ variant: 'destructive', title: "Error", description: "Failed to update profile." });
+        } finally {
+            setIsSaving(false);
+        }
+    }
+
+    const handlePasswordReset = async () => {
+        if (!user?.email) return;
+        try {
+            await sendPasswordReset();
+            toast({ title: "Password Reset Email Sent", description: `An email has been sent to ${user.email} with instructions.` });
+        } catch (error) {
+            console.error(error);
+            toast({ variant: 'destructive', title: "Error", description: "Failed to send password reset email." });
+        }
+    }
+
+    const handleDeleteAccount = async () => {
+        try {
+            await deleteUserAccount();
+            toast({ title: "Account Deleted", description: "Your account has been permanently deleted." });
+            // The auth provider will handle redirecting the user out
+        } catch (error) {
+            console.error(error);
+            toast({ variant: 'destructive', title: "Error", description: "Failed to delete account. You may need to sign in again first." });
+        }
+    }
+    
+    if (!user) return null;
+
+    return (
+        <div className="px-4 pt-2 pb-4 space-y-6">
+            <form onSubmit={handleUpdateProfile} className="space-y-4">
+                <div className="space-y-2">
+                    <Label htmlFor="displayName">Name</Label>
+                    <Input id="displayName" value={displayName} onChange={(e) => setDisplayName(e.target.value)} />
+                </div>
+                <div className="space-y-2">
+                    <Label htmlFor="email">Email</Label>
+                    <Input id="email" value={user.email || ''} disabled />
+                </div>
+                <Button type="submit" disabled={isSaving || displayName === user.displayName}>
+                    {isSaving && <LoaderCircle className="mr-2 h-4 w-4 animate-spin" />}
+                    Save Changes
+                </Button>
+            </form>
+
+             <Card className="p-4 bg-muted/50">
+                 <div className="flex items-center justify-between">
+                    <div>
+                        <p className="font-medium">Password</p>
+                        <p className="text-sm text-muted-foreground">Reset your account password.</p>
+                    </div>
+                     <Button variant="outline" onClick={handlePasswordReset}>
+                        <KeyRound className="mr-2 h-4 w-4" /> Reset
+                    </Button>
+                </div>
+            </Card>
+
+            <Card className="p-4 border-destructive/50 bg-destructive/5">
+                 <div className="flex items-center justify-between">
+                    <div>
+                        <p className="font-medium text-destructive">Delete Account</p>
+                        <p className="text-sm text-destructive/80">Permanently delete your account.</p>
+                    </div>
+                    <AlertDialog>
+                      <AlertDialogTrigger asChild>
+                        <Button variant="destructive" size="sm">
+                          <Trash2 className="mr-2 h-4 w-4" /> Delete
+                        </Button>
+                      </AlertDialogTrigger>
+                      <AlertDialogContent>
+                        <AlertDialogHeader>
+                          <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
+                          <AlertDialogDescription>
+                            This will permanently delete your account and all associated data. This action cannot be undone.
+                          </AlertDialogDescription>
+                        </AlertDialogHeader>
+                        <AlertDialogFooter>
+                          <AlertDialogCancel>Cancel</AlertDialogCancel>
+                          <AlertDialogAction
+                            onClick={handleDeleteAccount}
+                            className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                          >
+                            Yes, delete my account
+                          </AlertDialogAction>
+                        </AlertDialogFooter>
+                      </AlertDialogContent>
+                    </AlertDialog>
+                </div>
+            </Card>
+        </div>
+    );
+}
+
+
 export default function SettingsPage() {
   const { toast } = useToast();
   const [isAutoSaveEnabled, setIsAutoSaveEnabled] = useState(true);
@@ -158,6 +277,7 @@ export default function SettingsPage() {
 
   const handleClearData = () => {
     try {
+      // Keep auth related item, but clear the rest
       localStorage.removeItem('wondrAiCreations');
       localStorage.removeItem('wondrAiUnlockedFeatures');
       localStorage.removeItem('wondrAiConversations');
@@ -167,8 +287,6 @@ export default function SettingsPage() {
         title: 'Application Data Cleared',
         description: 'All your creations and chat history have been deleted.',
       });
-      // A full page reload might be good to reset all component states
-      window.location.reload();
     } catch (error) {
       console.error('Failed to clear data:', error);
       toast({
@@ -187,7 +305,18 @@ export default function SettingsPage() {
       <GradientCard>
         <Card className="bg-card/80 backdrop-blur-sm p-0">
           <CardContent className="p-0">
-            <Accordion type="single" collapsible defaultValue="general" className="w-full">
+            <Accordion type="single" collapsible defaultValue="account" className="w-full">
+              <AccordionItem value="account">
+                <AccordionTrigger className="px-4">
+                  <div className="flex items-center gap-2">
+                    <User />
+                    <span className="font-headline text-lg">My Account</span>
+                  </div>
+                </AccordionTrigger>
+                <AccordionContent>
+                  <AccountSettings />
+                </AccordionContent>
+              </AccordionItem>
               <AccordionItem value="general">
                 <AccordionTrigger className="px-4">
                   <div className="flex items-center gap-2">
@@ -213,8 +342,8 @@ export default function SettingsPage() {
                 <AccordionContent className="px-4 pt-2 pb-4">
                   <div className="flex items-center justify-between">
                     <div>
-                      <p className="font-medium">Clear All App Data</p>
-                      <p className="text-sm text-muted-foreground">Reset the app and delete all data.</p>
+                      <p className="font-medium">Clear App Data (Keep Account)</p>
+                      <p className="text-sm text-muted-foreground">Reset app and delete local data.</p>
                     </div>
                     <AlertDialog>
                       <AlertDialogTrigger asChild>
@@ -226,7 +355,7 @@ export default function SettingsPage() {
                         <AlertDialogHeader>
                           <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
                           <AlertDialogDescription>
-                            This will delete all creations, chats, and settings, and will restart the app. This action cannot be undone.
+                            This will delete all creations and chat history from your local browser storage. Your account will not be deleted.
                           </AlertDialogDescription>
                         </AlertDialogHeader>
                         <AlertDialogFooter>
@@ -235,7 +364,7 @@ export default function SettingsPage() {
                             onClick={handleClearData}
                             className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
                           >
-                            Yes, delete everything
+                            Yes, delete local data
                           </AlertDialogAction>
                         </AlertDialogFooter>
                       </AlertDialogContent>
