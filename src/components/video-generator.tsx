@@ -5,7 +5,7 @@ import { useState, useEffect } from 'react';
 import { useForm, type SubmitHandler } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { Clapperboard, Wand2, Info, Lock, Zap, HelpCircle } from 'lucide-react';
+import { Clapperboard, Wand2, Info, Lock, Zap, Mail, CheckCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
@@ -30,114 +30,87 @@ const formSchema = z.object({
 type FormData = z.infer<typeof formSchema>;
 
 
-const VerifyPurchaseDialog = () => {
+const UnlockCard = () => {
     const { toast } = useToast();
-    const [transactionId, setTransactionId] = useState('');
-    const { verifyPurchase, claimedTransactionId, isUnlocked } = useUnlockedStatus('videoGenerator');
-    const [isClaimed, setIsClaimed] = useState(false);
-    const [open, setOpen] = useState(false);
+    const [email, setEmail] = useState('');
+    const { unlockFeature } = useUnlockedStatus('videoGenerator');
+    const [isSubmitted, setIsSubmitted] = useState(false);
 
-    useEffect(() => {
-        if (isUnlocked && claimedTransactionId) {
-            setIsClaimed(true);
-        }
-    }, [isUnlocked, claimedTransactionId]);
-
-    const handleVerify = () => {
-        if (isClaimed) return;
-
-        if (!transactionId.trim()) {
-            toast({ variant: 'destructive', title: 'Error', description: 'Please enter a valid Transaction ID.'});
+    const handleRequestAccess = () => {
+        if (!email.trim() || !/^\S+@\S+\.\S+$/.test(email)) {
+            toast({ variant: 'destructive', title: 'Error', description: 'Please enter a valid email address.'});
             return;
         }
-        const success = verifyPurchase(transactionId);
-        if (success) {
-            toast({
-                title: 'Purchase Verified!',
-                description: 'Video generation has been unlocked.',
-            });
-            setOpen(false); // Close dialog on success
-        } else {
-            toast({
-                variant: 'destructive',
-                title: 'Verification Failed',
-                description: 'The transaction ID could not be verified. Please check and try again.',
-            });
-        }
+        // Here you would typically send the email to your backend/waitlist service
+        console.log(`Email submitted for early access: ${email}`);
+        
+        unlockFeature();
+        setIsSubmitted(true);
+        toast({
+            title: 'Request Received!',
+            description: 'You now have early access to video generation.',
+        });
     };
     
+    if (isSubmitted) {
+         return (
+             <GradientCard>
+                <Card className="bg-card/80 backdrop-blur-sm">
+                    <CardHeader className="text-center items-center">
+                         <div className="mx-auto bg-green-500/10 p-3 rounded-full w-fit">
+                            <div className="bg-green-500/20 p-3 rounded-full w-fit">
+                                <CheckCircle className="h-8 w-8 text-green-500" />
+                            </div>
+                        </div>
+                        <CardTitle className="font-headline mt-4">Access Granted!</CardTitle>
+                        <CardDescription>
+                            You have been granted early access. Refresh the page if the feature doesn't appear.
+                        </CardDescription>
+                    </CardHeader>
+                </Card>
+            </GradientCard>
+         )
+    }
+
     return (
-        <Dialog open={open} onOpenChange={setOpen}>
-            <DialogTrigger asChild>
-                <Button variant="link" size="sm" className="text-muted-foreground">Already Paid? Verify Purchase</Button>
-            </DialogTrigger>
-            <DialogContent>
-                <DialogHeader>
-                    <DialogTitle>Verify Your Purchase</DialogTitle>
-                </DialogHeader>
-                <div className="grid gap-4 py-4">
-                    <p className="text-sm text-muted-foreground">
-                        Enter the Transaction ID / UPI Transaction ID from your payment to unlock video generation.
-                    </p>
-                    <div className="grid gap-2">
-                        <Label htmlFor="transaction-id">Transaction ID</Label>
+        <GradientCard>
+            <Card className="bg-card/80 backdrop-blur-sm">
+                <CardHeader className="text-center items-center">
+                    <div className="mx-auto bg-primary/10 p-3 rounded-full w-fit">
+                        <div className="bg-primary/20 p-3 rounded-full w-fit">
+                            <Lock className="h-8 w-8 text-primary" />
+                        </div>
+                    </div>
+                    <CardTitle className="font-headline mt-4">Get Early Access</CardTitle>
+                    <CardDescription>
+                        Video generation is in a limited-access phase. Enter your email to join the waitlist. Access is typically granted within 7-8 hours.
+                    </CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                     <div className="relative">
+                        <Mail className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
                         <Input 
-                            id="transaction-id" 
-                            value={isClaimed ? claimedTransactionId || 'Purchase Claimed' : transactionId}
-                            onChange={(e) => setTransactionId(e.target.value)}
-                            placeholder="Enter your Transaction ID"
-                            disabled={isClaimed}
+                            type="email"
+                            placeholder="Enter your email"
+                            className="pl-10"
+                            value={email}
+                            onChange={(e) => setEmail(e.target.value)}
                         />
                     </div>
-                </div>
-                <DialogFooter>
-                    <DialogClose asChild><Button variant="ghost">Cancel</Button></DialogClose>
-                    <Button onClick={handleVerify} disabled={isClaimed}>
-                        {isClaimed ? 'Already Claimed' : 'Verify'}
+                    <Button className="w-full" size="lg" onClick={handleRequestAccess}>
+                        <Zap className="mr-2" />
+                        Request Early Access
                     </Button>
-                </DialogFooter>
-            </DialogContent>
-        </Dialog>
+                </CardContent>
+            </Card>
+        </GradientCard>
     )
 }
-
-const UnlockCard = () => (
-    <GradientCard>
-        <Card className="bg-card/80 backdrop-blur-sm">
-            <CardHeader className="text-center">
-                <div className="mx-auto bg-primary/10 p-3 rounded-full w-fit">
-                    <div className="bg-primary/20 p-3 rounded-full w-fit">
-                        <Lock className="h-8 w-8 text-primary" />
-                    </div>
-                </div>
-                <CardTitle className="font-headline mt-4">Unlock Video Generation</CardTitle>
-                <CardDescription>
-                    Get unlimited access to AI video creation.
-                </CardDescription>
-            </CardHeader>
-            <CardContent className="text-center">
-                <p className="text-4xl font-bold">
-                    <span className="text-2xl text-muted-foreground line-through">₹99</span> ₹50
-                </p>
-                <p className="text-sm text-primary font-semibold">Limited Time Offer</p>
-                <Link href="upi://pay?pa=priyanshu991p@okhdfcbank&pn=Wondr%20AI&am=50&cu=INR&tn=Unlock%20Wondr%20AI%20Video%20Generation" target="_blank" rel="noopener noreferrer">
-                    <Button className="w-full mt-4" size="lg">
-                        <Zap className="mr-2" />
-                        Pay Now & Unlock
-                    </Button>
-                </Link>
-            </CardContent>
-            <CardFooter className="justify-center">
-                <VerifyPurchaseDialog />
-            </CardFooter>
-        </Card>
-    </GradientCard>
-)
 
 export default function VideoGenerator() {
   const { toast } = useToast();
   const [isGenerating, setIsGenerating] = useState(false);
-  const { isUnlocked, checkStatus } = useUnlockedStatus('videoGenerator');
+  const { isUnlocked } = useUnlockedStatus('videoGenerator');
 
   const form = useForm<FormData>({
     resolver: zodResolver(formSchema),
@@ -180,7 +153,7 @@ export default function VideoGenerator() {
         toast({
             variant: 'destructive',
             title: 'Feature Locked',
-            description: 'Please unlock this feature to generate videos.',
+            description: 'Please request early access to generate videos.',
         });
         return;
     }

@@ -11,40 +11,20 @@ const setUnlockCallback = (cb: () => void) => {
     unlockCallback = cb;
 }
 
-/**
- * A mock function to simulate verifying a transaction ID with a backend.
- * In a real application, this would be an API call.
- * For this simulation, we'll consider any non-empty string as a valid ID.
- * @param transactionId The transaction ID to verify.
- * @returns {boolean} True if the ID is considered valid, false otherwise.
- */
-function simulateVerification(transactionId: string): boolean {
-  return transactionId.trim().length > 0;
-}
-
-
 export function useUnlockedStatus(featureId: string) {
   const [isUnlocked, setIsUnlocked] = useState(false);
-  const [claimedTransactionId, setClaimedTransactionId] = useState<string | null>(null);
 
   const checkStatus = useCallback(() => {
     try {
-      const unlockedFeatures: Record<string, string> = JSON.parse(localStorage.getItem(UNLOCKED_FEATURES_KEY) || '{}');
-      const transactionId = unlockedFeatures[featureId];
+      const unlockedFeatures: Record<string, boolean> = JSON.parse(localStorage.getItem(UNLOCKED_FEATURES_KEY) || '{}');
+      const featureIsUnlocked = unlockedFeatures[featureId] === true;
       
-      if (transactionId) {
-        setIsUnlocked(true);
-        setClaimedTransactionId(transactionId);
-        return true;
-      } else {
-        setIsUnlocked(false);
-        setClaimedTransactionId(null);
-        return false;
-      }
+      setIsUnlocked(featureIsUnlocked);
+      return featureIsUnlocked;
+
     } catch (error) {
       console.error("Failed to check unlocked status:", error);
       setIsUnlocked(false);
-      setClaimedTransactionId(null);
       return false;
     }
   }, [featureId]);
@@ -67,28 +47,17 @@ export function useUnlockedStatus(featureId: string) {
 
   }, [checkStatus]);
 
-  const verifyPurchase = (transactionId: string): boolean => {
-    if (claimedTransactionId) return false; // Already claimed
-
-    const isValid = simulateVerification(transactionId);
-    if (isValid) {
-        unlockFeature(featureId, transactionId);
-        return true;
-    }
-    return false;
-  };
-  
-  return { isUnlocked, checkStatus, verifyPurchase, claimedTransactionId };
-}
-
-export function unlockFeature(featureId: string, transactionId: string) {
-    try {
-      const unlockedFeatures: Record<string, string> = JSON.parse(localStorage.getItem(UNLOCKED_FEATURES_KEY) || '{}');
+  const unlockFeature = () => {
+     try {
+      const unlockedFeatures: Record<string, boolean> = JSON.parse(localStorage.getItem(UNLOCKED_FEATURES_KEY) || '{}');
       if (!unlockedFeatures[featureId]) {
-        unlockedFeatures[featureId] = transactionId;
+        unlockedFeatures[featureId] = true;
         localStorage.setItem(UNLOCKED_FEATURES_KEY, JSON.stringify(unlockedFeatures));
-        // Dispatch a storage event to notify other tabs/components
+        
+        // Directly update state and notify other components
+        checkStatus();
         window.dispatchEvent(new StorageEvent('storage', { key: UNLOCKED_FEATURES_KEY }));
+
         if (unlockCallback) {
             unlockCallback();
         }
@@ -99,4 +68,7 @@ export function unlockFeature(featureId: string, transactionId: string) {
       console.error("Failed to unlock feature:", error);
       return false;
     }
+  }
+  
+  return { isUnlocked, checkStatus, unlockFeature };
 }
