@@ -179,9 +179,9 @@ export default function ImageGenerator() {
     };
 
     try {
-      deductCredits(IMAGE_GENERATION_COST);
       const result = await generateImage(input);
       if (result.imageDataUri) {
+        deductCredits(IMAGE_GENERATION_COST);
         setGeneratedImage(result.imageDataUri);
         if (isAutoSaveEnabled) {
           saveCreation(result.imageDataUri, promptText, data.style, data.aspectRatio, data.quality);

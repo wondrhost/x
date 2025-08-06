@@ -171,9 +171,9 @@ export default function VideoGenerator() {
     setIsGenerating(true);
     
     try {
-      deductCredits(VIDEO_GENERATION_COST);
       const result = await startVideoGeneration({ script: data.script, duration: data.duration });
       if (result.operationId) {
+        deductCredits(VIDEO_GENERATION_COST);
         saveCreation(result.operationId, data.script, data.duration);
         toast({
           title: 'Video Generation Started!',
