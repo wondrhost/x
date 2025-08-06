@@ -10,7 +10,7 @@ import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { motion } from 'framer-motion';
-import { LoaderCircle } from 'lucide-react';
+import { LoaderCircle, ArrowRight } from 'lucide-react';
 import { FirebaseError } from 'firebase/app';
 import { Dialog, DialogContent, DialogTrigger } from '@/components/ui/dialog';
 import LandingPage from './landing-page';
